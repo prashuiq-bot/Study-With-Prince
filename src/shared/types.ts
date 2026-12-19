@@ -24,6 +24,10 @@ export type AppScreen =
   | 'diagrams'
   | 'anatomy-3d'
   | 'image-studio'
+  | 'handwritten-notes'
+  | 'study-tips'
+  | 'books'
+  | 'other-files'
   | 'flashcards'
   | 'doubts'
   | 'notifications'
@@ -376,6 +380,45 @@ export interface CustomAnatomyQuizQuestion {
   explanation: string;
 }
 
+export type FileSectionId =
+  | 'handwritten-notes'
+  | 'study-materials'
+  | 'books'
+  | 'important-questions'
+  | 'study-tips'
+  | 'other';
+
+export interface FileSectionOption {
+  id: FileSectionId;
+  label: string;
+  description: string;
+}
+
+export const FILE_SECTIONS: FileSectionOption[] = [
+  { id: 'handwritten-notes', label: 'Handwritten Notes', description: 'Scanned notes, flowcharts & PDF sheets' },
+  { id: 'study-materials', label: 'Study Materials', description: 'Chapter handouts, slides & free notes' },
+  { id: 'books', label: 'Books', description: 'Reference textbooks, manuals & guides' },
+  { id: 'important-questions', label: 'Important Questions', description: 'VVI banks, model answers & exam sets' },
+  { id: 'study-tips', label: 'Study Tips', description: 'Revision schedules, blueprints & tips' },
+  { id: 'other', label: 'Other Sections', description: 'Circulars, syllabus copies & general files' },
+];
+
+export type UploadedFileKind = 'pdf' | 'doc' | 'image';
+
+export interface UploadedFileItem {
+  id: string;
+  displayName: string;
+  originalName: string;
+  section: FileSectionId;
+  mimeType: string;
+  ext: string;
+  kind: UploadedFileKind;
+  sizeBytes: number;
+  uploadedAt: string;
+  updatedAt: string;
+  downloadUrl: string;
+}
+
 export interface PublicAppPayload {
   settings: AppSettings;
   semesters: Semester[];
@@ -389,4 +432,5 @@ export interface PublicAppPayload {
   notifications: NotificationItem[];
   anatomyOverrides?: AnatomyModelOverride[];
   anatomyQuizQuestions?: CustomAnatomyQuizQuestion[];
+  uploadedFiles?: UploadedFileItem[];
 }

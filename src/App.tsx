@@ -22,8 +22,11 @@ import {
   SemestersScreen,
   SubjectsScreen,
 } from './components/CurriculumScreens.tsx';
+import { HandwrittenNotesScreen } from './components/HandwrittenNotesScreen.tsx';
 import { HomeDashboard } from './components/HomeDashboard.tsx';
 import { ImageStudioScreen } from './components/ImageStudioScreen.tsx';
+import { StudyTipsScreen } from './components/StudyTipsScreen.tsx';
+import { UploadedFilesLibraryScreen } from './components/UploadedFilesSection.tsx';
 import {
   LoginScreen,
   RegisterScreen,
@@ -85,6 +88,7 @@ import type {
   StudentProfile,
   StudyNote,
   Subject,
+  UploadedFileItem,
   VviQuestion,
 } from './shared/types.ts';
 
@@ -110,6 +114,7 @@ export default function App() {
   const [doubts, setDoubts] = useState<DoubtItem[]>(SEED_DOUBTS);
   const [anatomyOverrides, setAnatomyOverrides] = useState<AnatomyModelOverride[]>([]);
   const [anatomyQuizQuestions, setAnatomyQuizQuestions] = useState<CustomAnatomyQuizQuestion[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFileItem[]>([]);
   const [razorpayConfigured, setRazorpayConfigured] = useState(false);
 
   // Student session & local-first state
@@ -162,6 +167,7 @@ export default function App() {
       setNotifications(data.notifications);
       setAnatomyOverrides(data.anatomyOverrides || []);
       setAnatomyQuizQuestions(data.anatomyQuizQuestions || []);
+      setUploadedFiles(data.uploadedFiles || []);
       setRazorpayConfigured(Boolean(data.razorpayConfigured));
     } catch {
       // Offline mode continues using bundled sample data & saved local files
@@ -399,7 +405,7 @@ export default function App() {
       label: 'Study Material',
       target: 'semesters',
       icon: BookOpen,
-      match: ['semesters', 'subjects', 'chapters', 'free-notes', 'premium-notes', 'vvi', 'pyq', 'diagrams', 'anatomy-3d', 'mind-maps', 'flashcards', 'pdf-viewer'],
+      match: ['semesters', 'subjects', 'chapters', 'free-notes', 'premium-notes', 'handwritten-notes', 'study-tips', 'books', 'other-files', 'vvi', 'pyq', 'diagrams', 'anatomy-3d', 'mind-maps', 'flashcards', 'pdf-viewer'],
     },
     { id: 'quiz', label: 'Quiz', target: 'quiz-dashboard', icon: ClipboardCheck, match: ['quiz-dashboard', 'quiz-play', 'mock-test', 'quiz-result'] },
     { id: 'bookmarks', label: 'Bookmarks', target: 'bookmarks', icon: Bookmark, match: ['bookmarks', 'downloads'] },
@@ -475,6 +481,7 @@ export default function App() {
             recentNotes={recentNotes}
             attempts={attempts}
             streakDays={streakDays}
+            uploadedFiles={uploadedFiles}
             onNavigate={navigate}
             onOpenNote={(n) => void handleOpenNote(n)}
             onGlobalSearch={(q) => {
@@ -526,6 +533,7 @@ export default function App() {
             notes={notes}
             isPremiumUser={isPremiumUser}
             bookmarks={bookmarks}
+            uploadedFiles={uploadedFiles.filter((f) => f.section === 'study-materials')}
             initialQuery={searchSeed}
             onToggleBookmark={handleToggleBookmark}
             onOpenNote={(n) => void handleOpenNote(n)}
@@ -559,6 +567,7 @@ export default function App() {
             questions={vviQuestions}
             isPremiumUser={isPremiumUser}
             bookmarks={bookmarks}
+            uploadedFiles={uploadedFiles.filter((f) => f.section === 'important-questions')}
             onToggleBookmark={handleToggleBookmark}
             onUpgrade={() => navigate('premium-purchase')}
             onBack={() => navigate('home')}
@@ -672,6 +681,47 @@ export default function App() {
           />
         )}
 
+        {screen === 'handwritten-notes' && (
+          <HandwrittenNotesScreen
+            bookmarks={bookmarks}
+            uploadedFiles={uploadedFiles.filter((f) => f.section === 'handwritten-notes')}
+            onToggleBookmark={handleToggleBookmark}
+            onSaveOffline={(payload) => {
+              const next = offlineStore.saveDownload(payload);
+              setDownloads(next);
+              showToast('Handwritten note saved offline.');
+            }}
+            onToast={showToast}
+            onBack={() => navigate('home')}
+          />
+        )}
+
+        {screen === 'study-tips' && (
+          <StudyTipsScreen
+            uploadedFiles={uploadedFiles.filter((f) => f.section === 'study-tips')}
+            onBack={() => navigate('home')}
+            onToast={showToast}
+          />
+        )}
+
+        {screen === 'books' && (
+          <UploadedFilesLibraryScreen
+            heading="B.Sc. Nursing Books & Manuals"
+            description="Reference books, procedure manuals, and textbook PDFs uploaded by Admin for quick mobile reading and offline download."
+            files={uploadedFiles.filter((f) => f.section === 'books')}
+            onBack={() => navigate('home')}
+          />
+        )}
+
+        {screen === 'other-files' && (
+          <UploadedFilesLibraryScreen
+            heading="Other Study Resources"
+            description="Syllabus copies, circulars, timetables, and extra documents uploaded by Admin."
+            files={uploadedFiles.filter((f) => f.section === 'other')}
+            onBack={() => navigate('home')}
+          />
+        )}
+
         {screen === 'mind-maps' && (
           <MindMapsScreen
             mindMaps={mindMaps}
@@ -705,6 +755,10 @@ export default function App() {
             onRemove={handleToggleBookmark}
             onOpenBookmark={(bm) => {
               if (bm.itemType === 'note') {
+                if (bm.itemId.startsWith('hw-')) {
+                  navigate('handwritten-notes');
+                  return;
+                }
                 const found = notes.find((n) => n.id === bm.itemId);
                 if (found) void handleOpenNote(found);
               } else if (bm.itemType === 'pyq') {

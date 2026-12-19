@@ -27,8 +27,10 @@ import type {
   Semester,
   StudentProfile,
   StudyNote,
+  UploadedFileItem,
   VviQuestion,
 } from '../shared/types.ts';
+import { AdminFilesManager } from './AdminFilesManager.tsx';
 import { BrandEmblem } from './BrandMark.tsx';
 
 interface AdminOverview {
@@ -40,6 +42,7 @@ interface AdminOverview {
     totalPyqs: number;
     totalVvi: number;
     totalQuizzes: number;
+    totalFiles?: number;
     openDoubts: number;
     verifiedRevenueInr: number;
   };
@@ -56,6 +59,7 @@ interface AdminOverview {
   notifications: NotificationItem[];
   anatomyOverrides?: AnatomyModelOverride[];
   anatomyQuizQuestions?: CustomAnatomyQuizQuestion[];
+  uploadedFiles?: UploadedFileItem[];
   paymentAnalytics?: {
     totalOrders: number;
     verifiedCount: number;
@@ -224,7 +228,7 @@ export function AdminLoginScreen({
   );
 }
 
-type AdminTab = 'overview' | 'content' | 'anatomy' | 'students' | 'payments' | 'settings';
+type AdminTab = 'overview' | 'files' | 'content' | 'anatomy' | 'students' | 'payments' | 'settings';
 
 export function AdminPanel({
   onExit,
@@ -646,6 +650,7 @@ export function AdminPanel({
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {([
             { id: 'overview', label: 'Dashboard' },
+            { id: 'files', label: `Upload File (${data?.uploadedFiles?.length || 0})` },
             { id: 'content', label: 'Content & Doubts' },
             { id: 'anatomy', label: 'Anatomy 3D' },
             { id: 'students', label: 'Students' },
@@ -666,12 +671,41 @@ export function AdminPanel({
           ))}
         </div>
 
+        {data && tab === 'files' && (
+          <AdminFilesManager
+            files={data.uploadedFiles || []}
+            onFilesChanged={() => {
+              void loadOverview();
+              onDataChanged();
+            }}
+            onToast={onToast}
+          />
+        )}
+
         {data && tab === 'overview' && (
           <div className="space-y-6">
+            <div className="rounded-2xl blue-hero-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-white">
+              <div>
+                <h2 className="font-display text-lg font-bold">Quick File Upload</h2>
+                <p className="text-xs text-blue-100/90 mt-0.5">
+                  Upload PDF, DOC, DOCX, or image files directly into Handwritten Notes, Study Materials, Books, Important Questions, Study Tips, or Other Sections.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('files')}
+                className="min-h-[44px] px-5 rounded-xl bg-white text-[#0D2B52] hover:bg-[#EAF3FF] text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0"
+              >
+                <Upload className="w-4 h-4" />
+                Upload File
+              </button>
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
                 { label: 'Total Students', val: data.metrics.totalStudents },
                 { label: 'Premium Students', val: data.metrics.premiumStudents },
+                { label: 'Uploaded Files', val: data.metrics.totalFiles ?? (data.uploadedFiles?.length || 0) },
                 { label: 'Total Notes', val: data.metrics.totalNotes },
                 { label: 'VVI Questions', val: data.metrics.totalVvi },
                 { label: 'PYQ Papers', val: data.metrics.totalPyqs },

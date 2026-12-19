@@ -23,6 +23,7 @@ import type {
   AppSettings,
   CustomAnatomyQuizQuestion,
   DoubtItem,
+  FileSectionId,
   Flashcard,
   MindMap,
   NotificationItem,
@@ -34,6 +35,8 @@ import type {
   Semester,
   StudentProfile,
   StudyNote,
+  UploadedFileItem,
+  UploadedFileKind,
   VviQuestion,
 } from './src/shared/types.ts';
 
@@ -41,12 +44,18 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
+const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 const STORE_PATH = path.resolve(DATA_DIR, 'swp-store.json');
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const SANDBOX_PAY_SECRET = crypto.randomBytes(32).toString('hex');
 
 interface StoredStudent extends StudentProfile {
   passwordHash: string;
+}
+
+interface StoredUploadedFile extends Omit<UploadedFileItem, 'downloadUrl'> {
+  storedName: string;
 }
 
 interface DataStore {
@@ -72,6 +81,7 @@ interface DataStore {
   activityLogs: ActivityLog[];
   anatomyOverrides: AnatomyModelOverride[];
   anatomyQuizQuestions: CustomAnatomyQuizQuestion[];
+  uploadedFiles: StoredUploadedFile[];
 }
 
 function createInitialStore(): DataStore {
@@ -103,6 +113,7 @@ function createInitialStore(): DataStore {
     ],
     anatomyOverrides: [],
     anatomyQuizQuestions: [],
+    uploadedFiles: [],
   };
 }
 
@@ -124,6 +135,9 @@ function loadStore(): DataStore {
       const raw = fs.readFileSync(STORE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<DataStore>;
       const merged: DataStore = { ...createInitialStore(), ...parsed };
+      if (!Array.isArray(merged.uploadedFiles)) {
+        merged.uploadedFiles = [];
+      }
       // Ensure the exact 3 configurable plans (Basic ₹49, Standard ₹69, Advanced ₹99)
       const hasLegacyPlans =
         !Array.isArray(merged.settings?.premiumPlans) ||
@@ -514,12 +528,15 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+const isProdEnv = process.env.NODE_ENV === 'production';
+
 const allowedOrigins = new Set<string>([
+  // Capacitor native WebView origins (required for installed Android/iOS APKs)
   'https://localhost',
   'http://localhost',
   'capacitor://localhost',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
+  // Dev-only local server origins excluded from production
+  ...(!isProdEnv ? ['http://localhost:3000', 'http://127.0.0.1:3000'] : []),
   ...(process.env.APP_URL ? [process.env.APP_URL.trim().replace(/\/+$/, '')] : []),
   ...(process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean)
@@ -544,8 +561,8 @@ app.use('/api', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type');
-    res.setHeader('Access-Control-Expose-Headers', 'ETag,Retry-After');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type,X-File-Name,X-File-Section,X-Display-Name');
+    res.setHeader('Access-Control-Expose-Headers', 'ETag,Retry-After,Content-Disposition');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
   if (req.method === 'OPTIONS') {
@@ -660,6 +677,7 @@ app.get('/api/bootstrap', (req, res) => {
         notifications: store.notifications,
         anatomyOverrides: store.anatomyOverrides,
         anatomyQuizQuestions: store.anatomyQuizQuestions,
+        uploadedFiles: (store.uploadedFiles || []).map(publicUploadedFile),
         razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
         razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
       });
@@ -694,9 +712,234 @@ app.get('/api/bootstrap', (req, res) => {
     notifications: store.notifications,
     anatomyOverrides: store.anatomyOverrides,
     anatomyQuizQuestions: store.anatomyQuizQuestions,
+    uploadedFiles: (store.uploadedFiles || []).map(publicUploadedFile),
     razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
   });
+});
+
+// ---------- Secure File Uploads & Student Downloads ----------
+
+const ALLOWED_FILE_SECTIONS = new Set<FileSectionId>([
+  'handwritten-notes',
+  'study-materials',
+  'books',
+  'important-questions',
+  'study-tips',
+  'other',
+]);
+
+interface FileTypeSpec {
+  ext: string;
+  mimeType: string;
+  kind: UploadedFileKind;
+  allowInline: boolean;
+}
+
+const ALLOWED_FILE_EXT_SPECS: Record<string, FileTypeSpec> = {
+  '.pdf': { ext: 'pdf', mimeType: 'application/pdf', kind: 'pdf', allowInline: true },
+  '.doc': { ext: 'doc', mimeType: 'application/msword', kind: 'doc', allowInline: false },
+  '.docx': {
+    ext: 'docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    kind: 'doc',
+    allowInline: false,
+  },
+  '.png': { ext: 'png', mimeType: 'image/png', kind: 'image', allowInline: true },
+  '.jpg': { ext: 'jpg', mimeType: 'image/jpeg', kind: 'image', allowInline: true },
+  '.jpeg': { ext: 'jpeg', mimeType: 'image/jpeg', kind: 'image', allowInline: true },
+  '.webp': { ext: 'webp', mimeType: 'image/webp', kind: 'image', allowInline: true },
+  '.gif': { ext: 'gif', mimeType: 'image/gif', kind: 'image', allowInline: true },
+};
+
+function publicUploadedFile(file: StoredUploadedFile): UploadedFileItem {
+  const { storedName: _omit, ...rest } = file;
+  return {
+    ...rest,
+    downloadUrl: `/api/files/${encodeURIComponent(file.id)}/download`,
+  };
+}
+
+function decodeHeaderValue(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return raw.trim();
+  }
+}
+
+function sanitizeDisplayFileName(raw: string, fallback: string): string {
+  const cleaned = raw
+    .replace(/[\r\n\0/\\:*?"<>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 140);
+  return cleaned || fallback;
+}
+
+function matchesMagicBytes(buf: Buffer, ext: string): boolean {
+  if (buf.length < 4) return false;
+  if (ext === 'pdf') {
+    return buf.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  if (ext === 'doc') {
+    return (
+      buf.length >= 8 &&
+      buf[0] === 0xd0 &&
+      buf[1] === 0xcf &&
+      buf[2] === 0x11 &&
+      buf[3] === 0xe0 &&
+      buf[4] === 0xa1 &&
+      buf[5] === 0xb1 &&
+      buf[6] === 0x1a &&
+      buf[7] === 0xe1
+    );
+  }
+  if (ext === 'docx') {
+    return (
+      buf[0] === 0x50 &&
+      buf[1] === 0x4b &&
+      (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07) &&
+      (buf[3] === 0x04 || buf[3] === 0x06 || buf[3] === 0x08)
+    );
+  }
+  if (ext === 'png') {
+    return (
+      buf.length >= 8 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    );
+  }
+  if (ext === 'jpg' || ext === 'jpeg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === 'webp') {
+    return (
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (ext === 'gif') {
+    const head = buf.subarray(0, 6).toString('ascii');
+    return head === 'GIF87a' || head === 'GIF89a';
+  }
+  return false;
+}
+
+function resolveSafeUploadPath(storedName: string): string | null {
+  const safeBase = path.basename(storedName);
+  if (!safeBase || safeBase !== storedName || !/^[a-zA-Z0-9._-]+$/.test(safeBase)) {
+    return null;
+  }
+  const resolved = path.resolve(UPLOADS_DIR, safeBase);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+    return null;
+  }
+  return resolved;
+}
+
+function readRawUploadBuffer(req: express.Request, maxBytes: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let aborted = false;
+
+    req.on('data', (chunk: Buffer) => {
+      if (aborted) return;
+      total += chunk.length;
+      if (total > maxBytes) {
+        aborted = true;
+        reject(Object.assign(new Error('File exceeds the 15 MB upload limit.'), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on('end', () => {
+      if (aborted) return;
+      resolve(Buffer.concat(chunks));
+    });
+
+    req.on('error', (err) => {
+      if (aborted) return;
+      aborted = true;
+      reject(err);
+    });
+  });
+}
+
+function buildContentDisposition(mode: 'inline' | 'attachment', filename: string): string {
+  const asciiFallback = filename.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_') || 'download';
+  const encoded = encodeURIComponent(filename);
+  return `${mode}; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`;
+}
+
+async function unlinkUploadQuietly(storedName: string): Promise<void> {
+  const safePath = resolveSafeUploadPath(storedName);
+  if (!safePath) return;
+  try {
+    await fs.promises.unlink(safePath);
+  } catch {
+    // ignore missing file during cleanup
+  }
+}
+
+// Public student read-only file listing
+app.get('/api/files', (req, res) => {
+  const sectionParam = typeof req.query.section === 'string' ? req.query.section.trim() : '';
+  const allFiles = store.uploadedFiles || [];
+  const filtered =
+    sectionParam && ALLOWED_FILE_SECTIONS.has(sectionParam as FileSectionId)
+      ? allFiles.filter((f) => f.section === sectionParam)
+      : allFiles;
+  res.setHeader('Cache-Control', 'public, max-age=15');
+  res.json({ files: filtered.map(publicUploadedFile) });
+});
+
+// Public student file download / safe inline preview
+app.get('/api/files/:id/download', async (req, res) => {
+  const item = (store.uploadedFiles || []).find((f) => f.id === req.params.id);
+  if (!item) {
+    res.status(404).json({ error: 'File not found.' });
+    return;
+  }
+  const safePath = resolveSafeUploadPath(item.storedName);
+  if (!safePath) {
+    res.status(404).json({ error: 'File unavailable.' });
+    return;
+  }
+  try {
+    const stat = await fs.promises.stat(safePath);
+    if (!stat.isFile()) {
+      res.status(404).json({ error: 'File unavailable.' });
+      return;
+    }
+    const spec = ALLOWED_FILE_EXT_SPECS[`.${item.ext.toLowerCase()}`];
+    const requestedInline = req.query.mode === 'inline';
+    const dispositionMode = requestedInline && spec?.allowInline ? 'inline' : 'attachment';
+    const downloadFileName = item.displayName.toLowerCase().endsWith(`.${item.ext.toLowerCase()}`)
+      ? item.displayName
+      : `${item.displayName}.${item.ext}`;
+
+    res.setHeader('Content-Type', spec?.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Length', String(stat.size));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Content-Disposition', buildContentDisposition(dispositionMode, downloadFileName));
+
+    const stream = fs.createReadStream(safePath);
+    stream.on('error', () => {
+      if (!res.headersSent) res.status(500).json({ error: 'Unable to read file.' });
+    });
+    stream.pipe(res);
+  } catch {
+    res.status(404).json({ error: 'File not found on server.' });
+  }
 });
 
 // Fetch single note with strict Premium / Admin entitlement check
@@ -721,9 +964,17 @@ app.get('/api/notes/:id', (req, res) => {
 
 // ---------- Student Authentication & Profile ----------
 
+function normalizeMobile(raw: unknown): string {
+  const digits = sanitizeText(raw, 20).replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  return digits;
+}
+
 app.post('/api/auth/register', checkRegisterRateLimit, async (req, res) => {
   const fullName = sanitizeText(req.body?.fullName, 80);
-  const mobile = sanitizeText(req.body?.mobile, 16).replace(/\D/g, '');
+  const mobile = normalizeMobile(req.body?.mobile);
   const college = sanitizeText(req.body?.college, 120);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const semesterId = Math.min(8, Math.max(1, Number(req.body?.semesterId) || 1));
@@ -734,8 +985,8 @@ app.post('/api/auth/register', checkRegisterRateLimit, async (req, res) => {
     res.status(400).json({ error: 'Please enter your full name.' });
     return;
   }
-  if (mobile.length < 10) {
-    res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+  if (!/^\d{10}$/.test(mobile)) {
+    res.status(400).json({ error: 'Please enter a valid 10-digit mobile number (without spaces or extra digits).' });
     return;
   }
   if (password.length < 6 || password.length > 128) {
@@ -815,11 +1066,11 @@ app.post('/api/auth/register', checkRegisterRateLimit, async (req, res) => {
 });
 
 app.post('/api/auth/login', checkLoginRateLimit, async (req, res) => {
-  const mobile = sanitizeText(req.body?.mobile, 16).replace(/\D/g, '');
+  const mobile = normalizeMobile(req.body?.mobile);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-  if (mobile.length < 10 || !password) {
-    res.status(400).json({ error: 'Please enter your registered mobile number and password.' });
+  if (!/^\d{10}$/.test(mobile) || !password) {
+    res.status(400).json({ error: 'Please enter your valid 10-digit mobile number and password.' });
     return;
   }
 
@@ -1585,6 +1836,7 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
       totalPyqs: store.pyqPapers.length,
       totalVvi: store.vviQuestions.length,
       totalQuizzes: store.quizzes.length,
+      totalFiles: (store.uploadedFiles || []).length,
       openDoubts: store.doubts.filter((d) => d.status === 'Open').length,
       verifiedRevenueInr: verifiedTx.reduce((sum, t) => sum + t.amountInr, 0),
     },
@@ -1610,7 +1862,218 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
     notifications: store.notifications,
     anatomyOverrides: store.anatomyOverrides,
     anatomyQuizQuestions: store.anatomyQuizQuestions,
+    uploadedFiles: (store.uploadedFiles || []).map(publicUploadedFile),
   });
+});
+
+// Admin: Upload File (PDF, DOC, DOCX, PNG, JPG, JPEG, WEBP, GIF — max 15 MB)
+app.post('/api/admin/files', requireAdmin, async (req, res) => {
+  const rawName = decodeHeaderValue(req.headers['x-file-name']);
+  const rawDisplayName = decodeHeaderValue(req.headers['x-display-name']);
+  const rawSection = decodeHeaderValue(req.headers['x-file-section']) as FileSectionId;
+
+  if (!ALLOWED_FILE_SECTIONS.has(rawSection)) {
+    res.status(400).json({ error: 'Please select a valid section to save this file.' });
+    return;
+  }
+
+  const originalName = sanitizeDisplayFileName(path.basename(rawName), 'document');
+  const extKey = path.extname(originalName).toLowerCase();
+  const spec = ALLOWED_FILE_EXT_SPECS[extKey];
+  if (!spec) {
+    res.status(400).json({
+      error: 'Unsupported file type. Allowed formats: PDF, DOC, DOCX, PNG, JPG, JPEG, WEBP, and GIF.',
+    });
+    return;
+  }
+
+  let buffer: Buffer;
+  try {
+    buffer = await readRawUploadBuffer(req, MAX_UPLOAD_BYTES);
+  } catch (err) {
+    const status = typeof (err as { status?: number })?.status === 'number' ? (err as { status: number }).status : 400;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to read uploaded file.' });
+    return;
+  }
+
+  if (buffer.length === 0) {
+    res.status(400).json({ error: 'The selected file is empty.' });
+    return;
+  }
+
+  if (!matchesMagicBytes(buffer, spec.ext)) {
+    res.status(400).json({
+      error: `File contents do not match a valid .${spec.ext.toUpperCase()} file. Please choose an authentic file.`,
+    });
+    return;
+  }
+
+  const baseNameNoExt = originalName.slice(0, originalName.length - extKey.length);
+  const displayName = sanitizeDisplayFileName(rawDisplayName || baseNameNoExt, `Study File`);
+  const storedName = `${crypto.randomUUID()}.${spec.ext}`;
+  const targetPath = resolveSafeUploadPath(storedName);
+  if (!targetPath) {
+    res.status(500).json({ error: 'Failed to prepare secure storage path.' });
+    return;
+  }
+
+  try {
+    await fs.promises.mkdir(UPLOADS_DIR, { recursive: true });
+    const tempPath = `${targetPath}.tmp`;
+    await fs.promises.writeFile(tempPath, buffer);
+    await fs.promises.rename(tempPath, targetPath);
+
+    const now = new Date().toISOString();
+    const record: StoredUploadedFile = {
+      id: `file-${crypto.randomUUID().slice(0, 12)}`,
+      displayName,
+      originalName,
+      section: rawSection,
+      mimeType: spec.mimeType,
+      ext: spec.ext,
+      kind: spec.kind,
+      sizeBytes: buffer.length,
+      storedName,
+      uploadedAt: now,
+      updatedAt: now,
+    };
+    if (!Array.isArray(store.uploadedFiles)) store.uploadedFiles = [];
+    store.uploadedFiles.unshift(record);
+    invalidateBootstrapCache();
+    logActivity('Admin', 'Uploaded File', `${displayName}.${spec.ext} -> ${rawSection}`);
+    saveStore(store);
+
+    res.status(201).json({ file: publicUploadedFile(record) });
+  } catch (err) {
+    await unlinkUploadQuietly(storedName);
+    console.error('File upload write error:', err);
+    res.status(500).json({ error: 'Could not save uploaded file on the server. Please try again.' });
+  }
+});
+
+// Admin: Rename or move an uploaded file to another section
+app.patch('/api/admin/files/:id', requireAdmin, (req, res) => {
+  const item = (store.uploadedFiles || []).find((f) => f.id === req.params.id);
+  if (!item) {
+    res.status(404).json({ error: 'File not found.' });
+    return;
+  }
+
+  const nextNameRaw = typeof req.body?.displayName === 'string' ? req.body.displayName : undefined;
+  const nextSectionRaw = typeof req.body?.section === 'string' ? (req.body.section as FileSectionId) : undefined;
+
+  if (nextNameRaw !== undefined) {
+    const cleaned = sanitizeDisplayFileName(nextNameRaw, '');
+    if (!cleaned) {
+      res.status(400).json({ error: 'Please enter a valid file name.' });
+      return;
+    }
+    item.displayName = cleaned;
+  }
+
+  if (nextSectionRaw !== undefined) {
+    if (!ALLOWED_FILE_SECTIONS.has(nextSectionRaw)) {
+      res.status(400).json({ error: 'Please choose a valid section.' });
+      return;
+    }
+    item.section = nextSectionRaw;
+  }
+
+  item.updatedAt = new Date().toISOString();
+  invalidateBootstrapCache();
+  logActivity('Admin', 'Updated File', `${item.displayName}.${item.ext} (${item.section})`);
+  saveStore(store);
+  res.json({ file: publicUploadedFile(item) });
+});
+
+// Admin: Replace an existing uploaded file binary
+app.put('/api/admin/files/:id/replace', requireAdmin, async (req, res) => {
+  const item = (store.uploadedFiles || []).find((f) => f.id === req.params.id);
+  if (!item) {
+    res.status(404).json({ error: 'File not found.' });
+    return;
+  }
+
+  const rawName = decodeHeaderValue(req.headers['x-file-name']);
+  const originalName = sanitizeDisplayFileName(path.basename(rawName), item.originalName);
+  const extKey = path.extname(originalName).toLowerCase();
+  const spec = ALLOWED_FILE_EXT_SPECS[extKey];
+  if (!spec) {
+    res.status(400).json({
+      error: 'Unsupported file type. Allowed formats: PDF, DOC, DOCX, PNG, JPG, JPEG, WEBP, and GIF.',
+    });
+    return;
+  }
+
+  let buffer: Buffer;
+  try {
+    buffer = await readRawUploadBuffer(req, MAX_UPLOAD_BYTES);
+  } catch (err) {
+    const status = typeof (err as { status?: number })?.status === 'number' ? (err as { status: number }).status : 400;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'Unable to read replacement file.' });
+    return;
+  }
+
+  if (buffer.length === 0) {
+    res.status(400).json({ error: 'The selected file is empty.' });
+    return;
+  }
+
+  if (!matchesMagicBytes(buffer, spec.ext)) {
+    res.status(400).json({
+      error: `File contents do not match a valid .${spec.ext.toUpperCase()} file.`,
+    });
+    return;
+  }
+
+  const oldStoredName = item.storedName;
+  const newStoredName = `${crypto.randomUUID()}.${spec.ext}`;
+  const targetPath = resolveSafeUploadPath(newStoredName);
+  if (!targetPath) {
+    res.status(500).json({ error: 'Failed to prepare secure storage path.' });
+    return;
+  }
+
+  try {
+    await fs.promises.mkdir(UPLOADS_DIR, { recursive: true });
+    const tempPath = `${targetPath}.tmp`;
+    await fs.promises.writeFile(tempPath, buffer);
+    await fs.promises.rename(tempPath, targetPath);
+
+    item.originalName = originalName;
+    item.mimeType = spec.mimeType;
+    item.ext = spec.ext;
+    item.kind = spec.kind;
+    item.sizeBytes = buffer.length;
+    item.storedName = newStoredName;
+    item.updatedAt = new Date().toISOString();
+
+    invalidateBootstrapCache();
+    logActivity('Admin', 'Replaced File', `${item.displayName}.${spec.ext}`);
+    saveStore(store);
+
+    await unlinkUploadQuietly(oldStoredName);
+    res.json({ file: publicUploadedFile(item) });
+  } catch (err) {
+    await unlinkUploadQuietly(newStoredName);
+    console.error('File replace error:', err);
+    res.status(500).json({ error: 'Could not replace file. Please try again.' });
+  }
+});
+
+// Admin: Delete an uploaded file
+app.delete('/api/admin/files/:id', requireAdmin, async (req, res) => {
+  const idx = (store.uploadedFiles || []).findIndex((f) => f.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'File not found.' });
+    return;
+  }
+  const [removed] = store.uploadedFiles.splice(idx, 1);
+  invalidateBootstrapCache();
+  logActivity('Admin', 'Deleted File', `${removed.displayName}.${removed.ext}`);
+  saveStore(store);
+  await unlinkUploadQuietly(removed.storedName);
+  res.json({ deleted: true, id: removed.id });
 });
 
 // Admin: Student management
@@ -2074,8 +2537,12 @@ app.post('/api/admin/semesters/:id/subjects', requireAdmin, (req, res) => {
 
 // Admin: Database Backup Export & Restore
 app.get('/api/admin/backup', requireAdmin, (_req, res) => {
-  const { adminAuth: _omit, students: _students, ...rest } = store;
-  const exportable = { ...rest, students: store.students.map(publicStudent) };
+  const { adminAuth: _omit, students: _students, uploadedFiles: _files, ...rest } = store;
+  const exportable = {
+    ...rest,
+    students: store.students.map(publicStudent),
+    uploadedFiles: (store.uploadedFiles || []).map(publicUploadedFile),
+  };
   logActivity('Admin', 'Exported Backup', 'JSON Snapshot');
   saveStore(store);
   res.json({ exportedAt: new Date().toISOString(), backup: exportable });
@@ -2396,7 +2863,11 @@ async function start(): Promise<void> {
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Study With Prince server running at http://localhost:${PORT}`);
+    console.log(
+      isProd
+        ? `Study With Prince production server listening on port ${PORT}`
+        : `Study With Prince dev server running on port ${PORT}`
+    );
   });
 
   // Cloud Run / reverse-proxy keep-alive tuning to avoid intermittent 502 / reset errors

@@ -181,6 +181,14 @@ export function WelcomeScreen({
   );
 }
 
+function normalizeMobileInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  return digits;
+}
+
 export function RegisterScreen({
   semesters,
   onSuccess,
@@ -221,9 +229,9 @@ export function RegisterScreen({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const digits = mobile.replace(/\D/g, '');
-    if (digits.length < 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    const digits = normalizeMobileInput(mobile);
+    if (!/^\d{10}$/.test(digits)) {
+      setError('Please enter a valid 10-digit mobile number (numbers only, no dashes or extra digits).');
       return;
     }
     if (!consent) {
@@ -254,8 +262,8 @@ export function RegisterScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col">
-      <div className="w-full max-w-2xl mx-auto px-5 py-6">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F4F8FE] dark:bg-[#071426] flex flex-col">
+      <div className="w-full max-w-2xl mx-auto px-4 sm:px-5 py-6">
         <button
           onClick={() => onNavigate('welcome')}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-[#42A5F5] min-h-[44px]"
@@ -264,21 +272,21 @@ export function RegisterScreen({
           Back
         </button>
 
-        <div className="mt-2 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-6 sm:p-8 animate-fade-up">
-          <div className="flex items-center gap-3 mb-6">
+        <div className="mt-2 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 sm:p-8 animate-fade-up overflow-hidden">
+          <div className="flex items-center gap-3 mb-6 min-w-0">
             <BrandEmblem size={40} />
-            <div>
-              <h1 className="font-display text-2xl font-bold text-[#0D2B52] dark:text-white">
+            <div className="min-w-0">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B52] dark:text-white">
                 Student Registration
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 break-words">
                 Minimal details needed to sync your study profile and bookmarks.
               </p>
             </div>
           </div>
 
           {error && (
-            <div className="mb-5 rounded-xl border border-[#1565C0]/50 bg-[#1565C0]/15 px-4 py-3 text-sm text-[#1565C0] dark:text-[#F2C3CB]">
+            <div className="mb-5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300 break-words">
               {error}
             </div>
           )}
@@ -319,6 +327,9 @@ export function RegisterScreen({
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  maxLength={15}
                   required
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
@@ -456,8 +467,8 @@ export function LoginScreen({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const digits = mobile.replace(/\D/g, '');
-    if (digits.length < 10) {
+    const digits = normalizeMobileInput(mobile);
+    if (!/^\d{10}$/.test(digits)) {
       setError('Please enter your valid 10-digit mobile number.');
       return;
     }
@@ -477,8 +488,8 @@ export function LoginScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col">
-      <div className="w-full max-w-md mx-auto px-5 py-8">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F4F8FE] dark:bg-[#071426] flex flex-col">
+      <div className="w-full max-w-md mx-auto px-4 sm:px-5 py-8">
         <button
           onClick={() => onNavigate('welcome')}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-[#42A5F5] min-h-[44px]"
@@ -513,10 +524,13 @@ export function LoginScreen({
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                maxLength={15}
                 required
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
-                placeholder="Registered mobile number"
+                placeholder="10-digit registered mobile"
                 className="w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0] tabular-nums"
               />
             </div>

@@ -49,6 +49,26 @@ jobs:
       - name: Install web dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Validate production backend API URL
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          if [ -z "${VITE_API_BASE_URL}" ]; then
+            echo "::warning::VITE_API_BASE_URL repository variable is not set. Set it under Settings -> Secrets and variables -> Actions -> Variables to your published HTTPS backend URL."
+          else
+            case "${VITE_API_BASE_URL}" in
+              http://*)
+                echo "::error::VITE_API_BASE_URL must use HTTPS in production builds (got ${VITE_API_BASE_URL})."
+                exit 1
+                ;;
+              *localhost*|*127.0.0.1*|*ais-dev-*)
+                echo "::error::VITE_API_BASE_URL cannot point to localhost or a private ais-dev preview URL (got ${VITE_API_BASE_URL})."
+                exit 1
+                ;;
+            esac
+            echo "Verified production VITE_API_BASE_URL host format."
+          fi
+
       - name: Build React + Vite production bundle
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}

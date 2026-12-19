@@ -9,11 +9,14 @@ import {
   FileQuestion,
   FileText,
   Flame,
+  FolderOpen,
   GitBranch,
+  GraduationCap,
   HelpCircle,
   Image as ImageIcon,
   Layers,
   MessageSquare,
+  PenTool,
   Search,
   Sparkles,
   Stethoscope,
@@ -29,6 +32,7 @@ import type {
   Semester,
   StudentProfile,
   StudyNote,
+  UploadedFileItem,
 } from '../shared/types.ts';
 import { SafeImage } from './BrandMark.tsx';
 import { DEFAULT_PROFILE_PHOTO } from './ProfileAndPremium.tsx';
@@ -44,6 +48,7 @@ interface HomeDashboardProps {
   recentNotes: RecentNoteEntry[];
   attempts: QuizAttempt[];
   streakDays: number;
+  uploadedFiles?: UploadedFileItem[];
   onNavigate: (screen: AppScreen) => void;
   onOpenNote: (note: StudyNote) => void;
   onGlobalSearch: (query: string) => void;
@@ -60,6 +65,7 @@ export function HomeDashboard({
   recentNotes,
   attempts,
   streakDays,
+  uploadedFiles = [],
   onNavigate,
   onOpenNote,
   onGlobalSearch,
@@ -469,6 +475,96 @@ export function HomeDashboard({
                 </button>
               );
             })}
+        </div>
+
+        {/* Dedicated Handwritten Notes & Study Tips Feature Row */}
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button
+            onClick={() => onNavigate('handwritten-notes')}
+            className="blue-soft-hover rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-4 sm:p-5 flex items-center justify-between gap-4 text-left"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#EAF3FF] dark:bg-[#132B4C] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0">
+                <PenTool className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm sm:text-base font-bold text-[#0D2B52] dark:text-white leading-tight">
+                  Handwritten Notes
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                  Ruled B.Sc. Nursing notes, interactive diagrams, flowcharts &amp; downloadable PDFs
+                </p>
+              </div>
+            </div>
+            <span className="w-9 h-9 rounded-full bg-[#1565C0] text-white flex items-center justify-center shrink-0">
+              <ArrowRight className="w-4 h-4" />
+            </span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('study-tips')}
+            className="blue-soft-hover rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-4 sm:p-5 flex items-center justify-between gap-4 text-left"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#EAF3FF] dark:bg-[#132B4C] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm sm:text-base font-bold text-[#0D2B52] dark:text-white leading-tight">
+                  Study Tips &amp; Exam Guide
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                  Active recall, mnemonics bank, time planner &amp; 7-day revision checklist
+                </p>
+              </div>
+            </div>
+            <span className="w-9 h-9 rounded-full bg-[#1565C0] text-white flex items-center justify-center shrink-0">
+              <ArrowRight className="w-4 h-4" />
+            </span>
+          </button>
+        </div>
+
+        {/* Dedicated Books & Other Resources Row (Admin Uploaded Files) */}
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button
+            onClick={() => onNavigate('books')}
+            className="blue-soft-hover rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] px-4 py-3.5 flex items-center justify-between gap-3 text-left"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EAF3FF] dark:bg-[#132B4C] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-[#0D2B52] dark:text-white leading-tight">
+                  Books &amp; Manuals
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                  {uploadedFiles.filter((f) => f.section === 'books').length} uploaded reference files
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] shrink-0" />
+          </button>
+
+          <button
+            onClick={() => onNavigate('other-files')}
+            className="blue-soft-hover rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] px-4 py-3.5 flex items-center justify-between gap-3 text-left"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EAF3FF] dark:bg-[#132B4C] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0">
+                <FolderOpen className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-[#0D2B52] dark:text-white leading-tight">
+                  Other Resources
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                  {uploadedFiles.filter((f) => f.section === 'other').length} syllabus &amp; extra files
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] shrink-0" />
+          </button>
         </div>
 
         <button

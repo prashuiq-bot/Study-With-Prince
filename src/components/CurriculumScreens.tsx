@@ -17,8 +17,10 @@ import type {
   Semester,
   StudyNote,
   Subject,
+  UploadedFileItem,
   VviQuestion,
 } from '../shared/types.ts';
+import { UploadedFilesList } from './UploadedFilesSection.tsx';
 
 export function SemestersScreen({
   semesters,
@@ -280,6 +282,7 @@ export function NotesLibraryScreen({
   notes,
   isPremiumUser,
   bookmarks,
+  uploadedFiles = [],
   initialQuery = '',
   onToggleBookmark,
   onOpenNote,
@@ -292,6 +295,7 @@ export function NotesLibraryScreen({
   notes: StudyNote[];
   isPremiumUser: boolean;
   bookmarks: BookmarkEntry[];
+  uploadedFiles?: UploadedFileItem[];
   initialQuery?: string;
   onToggleBookmark: (entry: Omit<BookmarkEntry, 'savedAt'>) => void;
   onOpenNote: (note: StudyNote) => void;
@@ -480,6 +484,14 @@ export function NotesLibraryScreen({
             );
           })}
         </div>
+      )}
+
+      {mode === 'free' && (
+        <UploadedFilesList
+          files={uploadedFiles}
+          title="Uploaded Study Materials"
+          subtitle="PDF, DOC, DOCX, and reference image handouts uploaded by Admin."
+        />
       )}
     </div>
   );

@@ -13,9 +13,11 @@ import type {
   BookmarkEntry,
   PyqPaper,
   Semester,
+  UploadedFileItem,
   VviCategory,
   VviQuestion,
 } from '../shared/types.ts';
+import { UploadedFilesList } from './UploadedFilesSection.tsx';
 
 const VVI_CATEGORIES: Array<'All' | VviCategory> = [
   'All',
@@ -33,6 +35,7 @@ export function VviQuestionsScreen({
   questions,
   isPremiumUser,
   bookmarks,
+  uploadedFiles = [],
   initialQuery = '',
   onToggleBookmark,
   onUpgrade,
@@ -42,6 +45,7 @@ export function VviQuestionsScreen({
   questions: VviQuestion[];
   isPremiumUser: boolean;
   bookmarks: BookmarkEntry[];
+  uploadedFiles?: UploadedFileItem[];
   initialQuery?: string;
   onToggleBookmark: (entry: Omit<BookmarkEntry, 'savedAt'>) => void;
   onUpgrade: () => void;
@@ -219,6 +223,12 @@ export function VviQuestionsScreen({
           </div>
         )}
       </div>
+
+      <UploadedFilesList
+        files={uploadedFiles}
+        title="Uploaded Important Questions & Model Papers"
+        subtitle="Additional VVI PDFs, DOC sets, and exam sheets uploaded by Admin."
+      />
     </div>
   );
 }
