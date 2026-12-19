@@ -18,6 +18,7 @@ import {
   Sparkles,
   Stethoscope,
   Timer,
+  Wand2,
 } from 'lucide-react';
 import type { RecentNoteEntry } from '../lib/offlineStore.ts';
 import type {
@@ -30,6 +31,7 @@ import type {
   StudyNote,
 } from '../shared/types.ts';
 import { SafeImage } from './BrandMark.tsx';
+import { DEFAULT_PROFILE_PHOTO } from './ProfileAndPremium.tsx';
 
 interface HomeDashboardProps {
   settings: AppSettings;
@@ -127,14 +129,14 @@ export function HomeDashboard({
             <div className="flex items-center gap-3.5 min-w-0">
               <button
                 onClick={() => onNavigate('profile')}
-                className="w-12 h-12 rounded-full overflow-hidden bg-[#0D2B52] border border-[#1565C0]/55 flex items-center justify-center shrink-0 text-[#42A5F5] font-display text-lg font-bold hover:scale-105 transition-transform"
+                className="w-12 h-12 rounded-full overflow-hidden bg-[#FAF8F4] border-2 border-[#1565C0]/45 flex items-center justify-center shrink-0 hover:scale-105 transition-transform p-0.5 shadow-sm"
                 aria-label="Open student profile"
               >
-                {student?.photoUrl ? (
-                  <img src={student.photoUrl} alt={student.fullName} className="w-full h-full object-cover" />
-                ) : (
-                  (student?.fullName?.[0] || 'P').toUpperCase()
-                )}
+                <img
+                  src={student?.photoUrl || DEFAULT_PROFILE_PHOTO}
+                  alt={student?.fullName || 'Student profile'}
+                  className="w-full h-full object-contain rounded-full"
+                />
               </button>
               <div className="min-w-0">
                 <p className="text-xs text-slate-500 dark:text-slate-400">{timeGreeting}</p>
@@ -468,6 +470,28 @@ export function HomeDashboard({
               );
             })}
         </div>
+
+        <button
+          onClick={() => onNavigate('image-studio')}
+          className="mt-4 w-full rounded-2xl bg-gradient-to-r from-[#0D2B52] via-[#164B8A] to-[#1A5699] p-4 sm:p-5 flex items-center justify-between gap-4 text-left text-white border border-[#4F94DC]/35 blue-card-glow hover:-translate-y-0.5 transition-all"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+              <Wand2 className="w-5 h-5 text-white" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-sm sm:text-base font-bold text-white leading-tight">
+                Free 2D & 3D Image Generator
+              </p>
+              <p className="text-xs text-blue-100/90 mt-0.5 truncate">
+                Create nursing diagrams, illustrations & realistic 3D renders — free, no subscription
+              </p>
+            </div>
+          </div>
+          <span className="w-9 h-9 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0">
+            <ArrowRight className="w-4 h-4" />
+          </span>
+        </button>
       </section>
 
       {/* Recently Added Notes & Recent Activity */}

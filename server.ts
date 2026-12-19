@@ -485,7 +485,7 @@ app.post('/api/auth/register', checkRateLimit, (req, res) => {
     mobile,
     college,
     semesterId,
-    photoUrl,
+    photoUrl: photoUrl || '/assets/aistudio/file_000000007a9c82119bc158238f511009_8b303d52.png',
     passwordHash: hashPassword(password),
     isPremium: false,
     isBlocked: false,
@@ -1848,6 +1848,178 @@ app.delete('/api/admin/anatomy/quiz/:id', requireAdmin, (req, res) => {
   logActivity('Admin', 'Deleted 3D Quiz Question', id);
   saveStore(store);
   res.json({ deleted: true });
+});
+
+// ---------- Free 2D & 3D Image Generator (Pollinations Free Public Tier) ----------
+
+const IMAGE_STYLE_PROMPTS: Record<string, Record<string, string>> = {
+  '2d': {
+    'flat-medical': 'clean 2D flat medical textbook illustration, crisp vector shapes, balanced nursing education colors, uncluttered white background, high clarity, no watermark',
+    diagram: 'clean 2D educational scientific diagram, clear anatomical shapes and sharp outlines, modern textbook visual style, crisp white background, no watermark',
+    vector: 'sleek 2D minimal vector illustration, sharp geometric contours, refined medical blue and soft neutral palette, studio quality, no watermark',
+    watercolor: 'soft 2D watercolor painting illustration, gentle translucent washes, artistic paper texture, calm refined colors, no watermark',
+    sketch: 'fine 2D ink and pencil notebook sketch illustration, clean cross-hatching, medical study journal aesthetic, off-white paper, no watermark',
+    anime: 'clean 2D cel-shaded anime cartoon illustration, expressive linework, vibrant balanced lighting, modern art style, no watermark',
+  },
+  '3d': {
+    'realistic-3d': 'photorealistic 3D studio render, physically based materials, global illumination, soft reflections, shallow depth of field, ultra-detailed octane render quality, no watermark',
+    'medical-3d': 'high-detail 3D scientific medical anatomy model render, clean translucent studio shaders, accurate contours, soft medical blue rim lighting, dark navy backdrop, no watermark',
+    'pixar-3d': 'smooth stylized 3D animated render, soft subsurface scattering, rounded charming proportions, warm studio key light, clean background, no watermark',
+    'isometric-3d': 'detailed 3D isometric clay diorama render, matte tactile materials, soft ambient occlusion shadows, miniature scene lighting, clean palette, no watermark',
+    'glass-3d': 'sleek 3D translucent blue glassmorphism render, refractive crystal edges, soft glowing studio highlights, clean minimal backdrop, no watermark',
+    'cinematic-3d': 'cinematic photorealistic 3D render, dramatic volumetric lighting, rich textures, crisp rim light, filmic color grading, high detail, no watermark',
+  },
+};
+
+const IMAGE_ASPECT_SIZES: Record<string, { width: number; height: number }> = {
+  '1:1': { width: 768, height: 768 },
+  '4:3': { width: 896, height: 672 },
+  '3:4': { width: 672, height: 896 },
+  '16:9': { width: 960, height: 540 },
+};
+
+const imageRateBuckets = new Map<string, number[]>();
+
+function checkImageRateLimit(ip: string): { allowed: boolean; retryAfterSeconds: number } {
+  const windowMs = 60_000;
+  const maxPerWindow = 8;
+  const now = Date.now();
+  const prev = (imageRateBuckets.get(ip) || []).filter((ts) => now - ts < windowMs);
+  if (prev.length >= maxPerWindow) {
+    const oldest = prev[0];
+    const retryAfterSeconds = Math.max(1, Math.ceil((windowMs - (now - oldest)) / 1000));
+    imageRateBuckets.set(ip, prev);
+    return { allowed: false, retryAfterSeconds };
+  }
+  prev.push(now);
+  imageRateBuckets.set(ip, prev);
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
+async function fetchPollinationsImage(
+  enhancedPrompt: string,
+  width: number,
+  height: number,
+  seed: number,
+  model: string,
+  timeoutMs: number
+): Promise<{ buffer: Buffer; mimeType: string } | { status: number; detail: string }> {
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}?width=${width}&height=${height}&seed=${seed}&model=${encodeURIComponent(model)}&nologo=true`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const upstream = await fetch(url, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: { Accept: 'image/*' },
+    });
+    const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
+    if (!upstream.ok) {
+      let detail = `Upstream returned HTTP ${upstream.status}`;
+      try {
+        const text = (await upstream.text()).slice(0, 220);
+        if (text) detail = text;
+      } catch {
+        // ignore
+      }
+      return { status: upstream.status, detail };
+    }
+    if (!contentType.startsWith('image/')) {
+      return { status: 502, detail: 'Upstream free-tier service did not return an image.' };
+    }
+    const arr = await upstream.arrayBuffer();
+    const buffer = Buffer.from(arr);
+    if (buffer.length < 1024) {
+      return { status: 502, detail: 'Received an incomplete image from the free-tier service.' };
+    }
+    return { buffer, mimeType: contentType.split(';')[0] || 'image/jpeg' };
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return { status: 504, detail: 'Free-tier image generation timed out.' };
+    }
+    return { status: 503, detail: err instanceof Error ? err.message : 'Network error reaching free-tier service.' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.post('/api/images/generate', async (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const rate = checkImageRateLimit(clientIp);
+  if (!rate.allowed) {
+    res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+    res.status(429).json({
+      error: `Free-tier rate limit reached (max 8 images/minute). Please wait ${rate.retryAfterSeconds}s and try again.`,
+    });
+    return;
+  }
+
+  const prompt = sanitizeText(req.body?.prompt, 320);
+  if (prompt.length < 3) {
+    res.status(400).json({ error: 'Please describe the image you want (at least 3 characters).' });
+    return;
+  }
+
+  const dimension = req.body?.dimension === '2d' ? '2d' : '3d';
+  const dimStyles = IMAGE_STYLE_PROMPTS[dimension];
+  const requestedStyle = sanitizeText(req.body?.style, 40);
+  const style = Object.prototype.hasOwnProperty.call(dimStyles, requestedStyle)
+    ? requestedStyle
+    : Object.keys(dimStyles)[0];
+
+  const requestedAspect = sanitizeText(req.body?.aspect, 10);
+  const aspect = Object.prototype.hasOwnProperty.call(IMAGE_ASPECT_SIZES, requestedAspect)
+    ? requestedAspect
+    : '1:1';
+  const { width, height } = IMAGE_ASPECT_SIZES[aspect];
+
+  const rawSeed = Number(req.body?.seed);
+  const seed = Number.isFinite(rawSeed) && rawSeed > 0 ? Math.floor(rawSeed) % 10_000_000 : Math.floor(Math.random() * 1_000_000);
+  const enhancedPrompt = `${prompt}, ${dimStyles[style]}`;
+
+  // Try Pollinations flux model first, then retry with turbo fallback on transient 429/503/504
+  const attempts = ['flux', 'turbo'];
+  let lastError: { status: number; detail: string } = { status: 503, detail: 'Service busy.' };
+  for (let i = 0; i < attempts.length; i++) {
+    const model = attempts[i];
+    const result = await fetchPollinationsImage(enhancedPrompt, width, height, seed, model, 28_000);
+    if ('buffer' in result) {
+      const imageDataUrl = `data:${result.mimeType};base64,${result.buffer.toString('base64')}`;
+      res.json({
+        imageDataUrl,
+        mimeType: result.mimeType,
+        prompt,
+        enhancedPrompt,
+        dimension,
+        style,
+        aspect,
+        seed,
+        model,
+        provider: 'Pollinations Free Tier',
+      });
+      return;
+    }
+    lastError = result;
+    if (i < attempts.length - 1 && (result.status === 429 || result.status >= 500)) {
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+  }
+
+  if (lastError.status === 429) {
+    res.status(429).json({
+      error: 'The free public image generator is temporarily rate-limiting requests. Please wait 15–30 seconds and try again.',
+    });
+    return;
+  }
+  if (lastError.status === 504) {
+    res.status(504).json({
+      error: 'Free-tier image generation took too long during peak load. Please retry with a shorter prompt.',
+    });
+    return;
+  }
+  res.status(503).json({
+    error: 'The free image-generation service is temporarily busy or unavailable. Please try again in a few moments.',
+  });
 });
 
 // ---------- Serve Frontend via Vite (dev) or dist/ (production) ----------

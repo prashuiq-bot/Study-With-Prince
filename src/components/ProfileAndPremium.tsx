@@ -33,6 +33,9 @@ import type {
   StudentProfile,
 } from '../shared/types.ts';
 
+export const DEFAULT_PROFILE_PHOTO =
+  '/assets/aistudio/file_000000007a9c82119bc158238f511009_8b303d52.png';
+
 function formatDate(iso?: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -81,6 +84,13 @@ export function ProfileScreen({
     return (
       <div className="max-w-xl mx-auto py-8 space-y-5 animate-fade-up">
         <div className="rounded-3xl bg-white dark:bg-[#0D1F38] border border-blue-100 dark:border-[#1E3A5F] p-8 text-center space-y-4 shadow-sm">
+          <div className="mx-auto w-28 h-28 sm:w-32 sm:h-32 rounded-3xl overflow-hidden bg-[#FAF8F4] border-2 border-[#1565C0]/30 blue-card-glow p-1">
+            <img
+              src={DEFAULT_PROFILE_PHOTO}
+              alt="Profile photo"
+              className="w-full h-full object-contain rounded-2xl"
+            />
+          </div>
           <h1 className="font-display text-2xl font-bold text-[#0D2B52] dark:text-white">
             Student Profile
           </h1>
@@ -105,6 +115,9 @@ export function ProfileScreen({
             <button onClick={onToggleTheme} className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 min-h-[36px]">
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            </button>
+            <button onClick={() => onNavigate('image-studio')} className="text-[#1565C0] dark:text-[#42A5F5] font-semibold min-h-[36px]">
+              Free 2D/3D Images
             </button>
             <button onClick={() => onNavigate('admin-login')} className="text-[#1565C0] dark:text-[#42A5F5] font-semibold min-h-[36px]">
               Admin Panel
@@ -199,12 +212,12 @@ export function ProfileScreen({
       {/* Header Card */}
       <div className="rounded-3xl bg-white dark:bg-[#0D1F38] border border-blue-100 dark:border-[#1E3A5F] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-[#EAF3FF] dark:bg-[#132B4C] border border-blue-200/80 dark:border-[#27466E] flex items-center justify-center shrink-0 text-[#1565C0] dark:text-[#42A5F5] font-display text-2xl font-bold">
-            {student.photoUrl ? (
-              <img src={student.photoUrl} alt={student.fullName} className="w-full h-full object-cover" />
-            ) : (
-              student.fullName[0]?.toUpperCase()
-            )}
+          <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden bg-[#FAF8F4] border-2 border-[#1565C0]/30 blue-card-glow p-1 shrink-0">
+            <img
+              src={student.photoUrl || DEFAULT_PROFILE_PHOTO}
+              alt={student.fullName}
+              className="w-full h-full object-contain rounded-2xl"
+            />
           </div>
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B52] dark:text-white">

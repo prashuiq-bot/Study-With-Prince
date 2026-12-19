@@ -23,6 +23,7 @@ import {
   SubjectsScreen,
 } from './components/CurriculumScreens.tsx';
 import { HomeDashboard } from './components/HomeDashboard.tsx';
+import { ImageStudioScreen } from './components/ImageStudioScreen.tsx';
 import {
   LoginScreen,
   RegisterScreen,
@@ -661,6 +662,13 @@ export default function App() {
             onToast={showToast}
             onBack={() => navigate('home')}
             initialTab="models"
+          />
+        )}
+
+        {screen === 'image-studio' && (
+          <ImageStudioScreen
+            onBack={() => navigate('home')}
+            onToast={showToast}
           />
         )}
 

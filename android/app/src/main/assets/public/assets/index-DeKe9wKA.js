@@ -11582,6 +11582,26 @@ var Bookmark = createLucideIcon("bookmark", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Box = createLucideIcon("box", [
+	["path", {
+		d: "M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z",
+		key: "hh9hay"
+	}],
+	["path", {
+		d: "m3.3 7 8.7 5 8.7-5",
+		key: "g66t2b"
+	}],
+	["path", {
+		d: "M12 22V12",
+		key: "d0xqtd"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Brain = createLucideIcon("brain", [
 	["path", {
 		d: "M12 18V5",
@@ -11690,6 +11710,34 @@ var ChevronUp = createLucideIcon("chevron-up", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var CircleAlert = createLucideIcon("circle-alert", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12",
+		y1: "8",
+		y2: "12",
+		key: "1pkeuh"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12.01",
+		y1: "16",
+		y2: "16",
+		key: "4dfq90"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var CircleCheck = createLucideIcon("circle-check", [["circle", {
 	cx: "12",
 	cy: "12",
@@ -11782,6 +11830,24 @@ var Clock = createLucideIcon("clock", [["path", {
 	cy: "12",
 	r: "10",
 	key: "1mglay"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Copy = createLucideIcon("copy", [["rect", {
+	width: "14",
+	height: "14",
+	x: "8",
+	y: "8",
+	rx: "2",
+	ry: "2",
+	key: "17jyea"
+}], ["path", {
+	d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+	key: "zix9uf"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -12617,6 +12683,46 @@ var User = createLucideIcon("user", [["path", {
 	r: "4",
 	key: "17ys0d"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var WandSparkles = createLucideIcon("wand-sparkles", [
+	["path", {
+		d: "m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72",
+		key: "ul74o6"
+	}],
+	["path", {
+		d: "m14 7 3 3",
+		key: "1r5n42"
+	}],
+	["path", {
+		d: "M5 6v4",
+		key: "ilb8ba"
+	}],
+	["path", {
+		d: "M19 14v4",
+		key: "blhpug"
+	}],
+	["path", {
+		d: "M10 2v2",
+		key: "7u0qdc"
+	}],
+	["path", {
+		d: "M7 8H3",
+		key: "zfb6yr"
+	}],
+	["path", {
+		d: "M21 16h-4",
+		key: "1cnmox"
+	}],
+	["path", {
+		d: "M11 3H9",
+		key: "1obp7u"
+	}]
+]);
 // node_modules/@capacitor/core/dist/index.js
 var import_client = require_client();
 /*! Capacitor: https://capacitorjs.com/ - MIT License */
@@ -61522,1051 +61628,8 @@ function NotesLibraryScreen({ mode, semesters, notes, isPremiumUser, bookmarks, 
 		]
 	});
 }
-// src/components/HomeDashboard.tsx
-function HomeDashboard({ settings, student, selectedSemesterId, onSelectSemester, semesters, notes, notifications, recentNotes, attempts, streakDays, onNavigate, onOpenNote, onGlobalSearch }) {
-	const [searchInput, setSearchInput] = import_react.useState("");
-	const greetingName = student ? student.fullName : "Nursing Student";
-	const currentSemester = semesters.find((s) => s.id === selectedSemesterId) || semesters[0];
-	const latestNotice = notifications[0];
-	const recentAddedNotes = import_react.useMemo(() => {
-		const semMatches = notes.filter((n) => n.semesterId === selectedSemesterId);
-		return (semMatches.length > 0 ? semMatches : notes).slice(0, 4);
-	}, [notes, selectedSemesterId]);
-	const avgQuizPct = import_react.useMemo(() => {
-		if (attempts.length === 0) return 0;
-		return Math.round(attempts.reduce((sum, a) => sum + a.percentage, 0) / attempts.length);
-	}, [attempts]);
-	const quickAccessItems = [
-		{
-			key: "vvi",
-			label: "VVI Bank",
-			icon: CircleQuestionMark,
-			screen: "vvi"
-		},
-		{
-			key: "pyq",
-			label: "PYQ Papers",
-			icon: FileQuestionMark,
-			screen: "pyq"
-		},
-		{
-			key: "freeNotes",
-			label: "Free Notes",
-			icon: BookOpen,
-			screen: "free-notes"
-		},
-		{
-			key: "premiumNotes",
-			label: "Premium",
-			icon: Crown,
-			screen: "premium-notes",
-			highlight: true
-		}
-	];
-	const secondaryModules = [
-		{
-			key: "quizzes",
-			title: "Online Quiz",
-			subtitle: "Daily & subject MCQs",
-			icon: Sparkles,
-			screen: "quiz-dashboard"
-		},
-		{
-			key: "mockTests",
-			title: "Mock Tests",
-			subtitle: "Timed exam simulator",
-			icon: Timer,
-			screen: "mock-test"
-		},
-		{
-			key: "mindMaps",
-			title: "Mind Maps",
-			subtitle: "Visual topic review",
-			icon: GitBranch,
-			screen: "mind-maps"
-		},
-		{
-			key: "diagrams",
-			title: "3D Anatomy",
-			subtitle: "20 models · 360° lab",
-			icon: Image,
-			screen: "anatomy-3d"
-		},
-		{
-			key: "flashcards",
-			title: "Flashcards",
-			subtitle: "Normal values & terms",
-			icon: Layers$1,
-			screen: "flashcards"
-		},
-		{
-			key: "doubts",
-			title: "Ask Doubt",
-			subtitle: "Reply from Prince",
-			icon: MessageSquare,
-			screen: "doubts"
-		}
-	];
-	const handleSearch = (e) => {
-		e.preventDefault();
-		if (searchInput.trim()) onGlobalSearch(searchInput.trim());
-	};
-	const hour = (/* @__PURE__ */ new Date()).getHours();
-	const timeGreeting = hour < 12 ? "Good Morning," : hour < 17 ? "Good Afternoon," : "Good Evening,";
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "space-y-6 pb-8 animate-fade-up",
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
-				className: "grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "lg:col-span-6 flex flex-col gap-5",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center justify-between gap-4",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-3.5 min-w-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									onClick: () => onNavigate("profile"),
-									className: "w-12 h-12 rounded-full overflow-hidden bg-[#0D2B52] border border-[#1565C0]/55 flex items-center justify-center shrink-0 text-[#42A5F5] font-display text-lg font-bold hover:scale-105 transition-transform",
-									"aria-label": "Open student profile",
-									children: student?.photoUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-										src: student.photoUrl,
-										alt: student.fullName,
-										className: "w-full h-full object-cover"
-									}) : (student?.fullName?.[0] || "P").toUpperCase()
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "min-w-0",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "text-xs text-slate-500 dark:text-slate-400",
-										children: timeGreeting
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-										className: "font-display text-xl sm:text-2xl font-bold tracking-tight text-[#0D2B52] dark:text-white truncate",
-										children: greetingName
-									})]
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								onClick: () => onNavigate("notifications"),
-								className: "w-11 h-11 rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] hover:border-[#1565C0]/60 flex items-center justify-center transition-colors shrink-0",
-								"aria-label": "Open notifications",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(Bell, { className: "w-5 h-5 text-[#1565C0] dark:text-[#42A5F5]" })
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "rounded-3xl blue-hero-surface border border-[#1565C0]/45 p-6 text-white relative overflow-hidden",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Stethoscope, {
-								"aria-hidden": "true",
-								className: "pointer-events-none absolute -right-4 -bottom-4 w-36 h-36 text-[#1565C0]/28 rotate-[-14deg]"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "relative z-10 flex items-end justify-between gap-4",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
-									/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-										className: "inline-flex items-center gap-1.5 text-xs font-medium text-[#90CAF9]",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Calendar, { className: "w-3.5 h-3.5" }), "Active Study Focus"]
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-										className: "mt-2 font-display text-2xl sm:text-[26px] font-bold tracking-tight",
-										children: currentSemester?.name || "Semester 1"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "mt-1 text-xs sm:text-sm text-blue-100/90 max-w-xs leading-snug",
-										children: currentSemester?.tagline || "Core subjects, VVI bank & revision notes"
-									})
-								] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									onClick: () => onNavigate("subjects"),
-									"aria-label": "Open active semester subjects",
-									className: "w-11 h-11 rounded-full bg-white text-[#0D2B52] hover:bg-[#EAF3FF] flex items-center justify-center shrink-0 transition-all hover:scale-105",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-5 h-5" })
-								})]
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center justify-between gap-3 mb-3.5",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-									className: "font-display text-base font-bold text-[#0D2B52] dark:text-white",
-									children: "Study Overview"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									onClick: () => onNavigate("semesters"),
-									className: "text-xs font-medium text-[#1565C0] dark:text-[#42A5F5] hover:underline",
-									children: currentSemester?.name
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "grid grid-cols-3 gap-2.5",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9]/70 dark:border-[#1E3A5F] p-3.5",
-										children: [
-											/* @__PURE__ */ import_jsx_runtime.jsx(Flame, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] mb-2" }),
-											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-												className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
-												children: streakDays
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-												className: "text-[11px] text-slate-500 dark:text-slate-400",
-												children: "day streak"
-											})
-										]
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9]/70 dark:border-[#1E3A5F] p-3.5",
-										children: [
-											/* @__PURE__ */ import_jsx_runtime.jsx(BookOpen, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] mb-2" }),
-											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-												className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
-												children: recentNotes.length
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-												className: "text-[11px] text-slate-500 dark:text-slate-400",
-												children: "notes read"
-											})
-										]
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9]/70 dark:border-[#1E3A5F] p-3.5",
-										children: [
-											/* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] mb-2" }),
-											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-												className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
-												children: attempts.length > 0 ? `${avgQuizPct}%` : "—"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-												className: "text-[11px] text-slate-500 dark:text-slate-400",
-												children: "quiz avg"
-											})
-										]
-									})
-								]
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "font-display text-base font-bold text-[#0D2B52] dark:text-white mb-3",
-							children: "Quick Access"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "grid grid-cols-4 gap-2.5",
-							children: quickAccessItems.filter((q) => settings.homeSections[q.key]).map((item) => {
-								const Icon = item.icon;
-								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									onClick: () => onNavigate(item.screen),
-									className: `blue-soft-hover rounded-2xl p-3 flex flex-col items-center justify-center gap-2 min-h-[86px] border ${item.highlight ? "bg-[#0D2B52] border-[#1565C0]/55 text-[#EAF3FF]" : "bg-white dark:bg-[#0D1F38] border-[#D6E6F9] dark:border-[#1E3A5F] text-[#0D2B52] dark:text-zinc-200"}`,
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: `w-10 h-10 rounded-xl flex items-center justify-center ${item.highlight ? "bg-[#1565C0] text-white" : "bg-[#1565C0]/12 dark:bg-[#132B4C] text-[#1565C0] dark:text-[#42A5F5]"}`,
-										children: /* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "w-5 h-5" })
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-[11px] font-medium text-center leading-tight whitespace-nowrap",
-										children: item.label
-									})]
-								}, item.key);
-							})
-						})] })
-					]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "lg:col-span-6 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] overflow-hidden flex flex-col",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "blue-hero-surface p-5 sm:p-6",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "font-display text-2xl font-bold text-white tracking-tight",
-							children: "Find the Right Study Material"
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
-							onSubmit: handleSearch,
-							className: "mt-4 flex items-center gap-2",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "relative flex-1",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Search, { className: "w-4 h-4 text-[#1565C0] absolute left-3.5 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "search",
-									value: searchInput,
-									onChange: (e) => setSearchInput(e.target.value),
-									placeholder: "Search notes, VVI questions, PYQs…",
-									className: "w-full min-h-[46px] rounded-2xl bg-white/95 border border-white/60 pl-10 pr-3.5 text-sm text-[#0D2B52] placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#4F94DC]"
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "submit",
-								className: "min-h-[46px] px-4 rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] text-white text-xs font-semibold shrink-0 transition-colors",
-								children: "Search"
-							})]
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								onClick: () => onNavigate("premium-notes"),
-								className: "group relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden border border-[#D6E6F9] dark:border-[#1E3A5F] text-left blue-soft-hover",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
-										src: "/src/assets/images/premium_notes_showcase_1797686561275.jpg",
-										alt: "Handwritten B.Sc. Nursing revision notes and mind maps",
-										fallbackTitle: "Premium Notes & Revision",
-										className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426]/92 via-[#0D2B52]/45 to-transparent" }),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "absolute bottom-3.5 left-4 right-3.5 flex items-end justify-between gap-3 text-white",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "font-display text-base font-bold leading-snug",
-											children: "Handwritten & Revision Notes"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "text-xs text-blue-100/90",
-											children: "Exam strategy, mind maps, expected VVI packs"
-										})] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											className: "w-9 h-9 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4" })
-										})]
-									})
-								]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "grid grid-cols-2 gap-3",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									onClick: () => onNavigate("anatomy-3d"),
-									className: "group relative h-36 sm:h-40 rounded-2xl overflow-hidden border border-[#D6E6F9] dark:border-[#1E3A5F] text-left blue-soft-hover",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
-											src: "/src/assets/images/diagram_human_heart_1797686562629.jpg",
-											alt: "3D Human Anatomy Lab for B.Sc. Nursing",
-											fallbackTitle: "3D Anatomy Lab",
-											className: "w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426]/92 via-[#0D2B52]/35 to-transparent" }),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "absolute bottom-3 left-3.5 right-3 flex items-end justify-between gap-2 text-white",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "font-display text-sm font-bold leading-tight",
-												children: "3D Anatomy Lab"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "w-8 h-8 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
-												children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-3.5 h-3.5" })
-											})]
-										})
-									]
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									onClick: () => onNavigate("pyq"),
-									className: "group relative h-36 sm:h-40 rounded-2xl overflow-hidden border border-[#D6E6F9] dark:border-[#1E3A5F] text-left blue-soft-hover",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
-											src: "/src/assets/images/hero_nursing_study_1797686563247.jpg",
-											alt: "PYQ and VVI question bank for nursing students",
-											fallbackTitle: "PYQ & VVI Bank",
-											className: "w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426]/92 via-[#0D2B52]/35 to-transparent" }),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "absolute bottom-3 left-3.5 right-3 flex items-end justify-between gap-2 text-white",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "font-display text-sm font-bold leading-tight",
-												children: "PYQ & VVI Papers"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "w-8 h-8 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
-												children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-3.5 h-3.5" })
-											})]
-										})
-									]
-								})]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								onClick: () => onNavigate("doubts"),
-								className: "w-full rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9] dark:border-[#1E3A5F] hover:border-[#1565C0]/55 p-3.5 flex items-center justify-between gap-3 text-left transition-colors",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center gap-3 min-w-0",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "w-10 h-10 rounded-xl bg-[#1565C0]/15 text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0",
-										children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageSquare, { className: "w-5 h-5" })
-									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "font-display text-sm font-bold text-[#0D2B52] dark:text-white",
-											children: "Ask Your Doubt to Prince"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "text-xs text-slate-500 dark:text-slate-400 truncate",
-											children: "Submit nursing questions or diagram photos anytime"
-										})]
-									})]
-								}), /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] shrink-0" })]
-							})
-						]
-					})]
-				})]
-			}),
-			settings.announcementBanner && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				onClick: () => onNavigate("notifications"),
-				className: "w-full text-left rounded-2xl bg-[#0D2B52]/90 border border-[#1565C0]/40 px-4 py-3.5 flex items-center justify-between gap-4 hover:border-[#1565C0] transition-colors",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "min-w-0",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "text-xs font-semibold text-[#42A5F5]",
-							children: "Announcement"
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "mx-2 text-slate-500",
-							"aria-hidden": "true",
-							children: "·"
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "text-xs sm:text-sm text-[#F4F4F6]",
-							children: latestNotice ? latestNotice.title : settings.announcementBanner
-						})
-					]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4 text-[#42A5F5] shrink-0" })]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("section", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-center justify-between mb-3",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-					className: "font-display text-lg font-bold text-[#0D2B52] dark:text-white",
-					children: "Select Semester"
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-					onClick: () => onNavigate("semesters"),
-					className: "text-xs font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline min-h-[36px]",
-					children: "All 8 Semesters"
-				})]
-			}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1",
-				children: semesters.map((sem) => {
-					const active = sem.id === selectedSemesterId;
-					return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						onClick: () => onSelectSemester(sem.id),
-						className: `min-h-[44px] px-4 py-2 rounded-2xl text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 ${active ? "bg-[#1565C0] text-white blue-active-glow border border-[#0D47A1]" : "bg-white dark:bg-[#0D1F38] text-slate-700 dark:text-blue-100/90 border border-[#D6E6F9] dark:border-[#1E3A5F] hover:border-[#1565C0]/55"}`,
-						children: sem.name
-					}, sem.id);
-				})
-			})] }),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("section", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-				className: "font-display text-lg font-bold text-[#0D2B52] dark:text-white mb-3",
-				children: "Interactive Practice Tools"
-			}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3",
-				children: secondaryModules.filter((m) => settings.homeSections[m.key]).map((mod) => {
-					const Icon = mod.icon;
-					return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						onClick: () => onNavigate(mod.screen),
-						className: "blue-soft-hover text-left rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-4 min-h-[104px] flex flex-col justify-between",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "w-9 h-9 rounded-xl bg-[#EAF3FF] dark:bg-[#0D2B52] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "w-4 h-4" })
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "mt-3",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "font-display text-sm font-semibold text-[#0D2B52] dark:text-white",
-								children: mod.title
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1",
-								children: mod.subtitle
-							})]
-						})]
-					}, mod.key);
-				})
-			})] }),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
-				className: "grid grid-cols-1 lg:grid-cols-12 gap-5",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "lg:col-span-8",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center justify-between mb-3",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "font-display text-lg font-bold text-[#0D2B52] dark:text-white",
-							children: "Recently Added Notes"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							onClick: () => onNavigate("free-notes"),
-							className: "text-xs font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline min-h-[36px]",
-							children: "View Library"
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "divide-y divide-blue-200/80 dark:divide-[#1E3A5F] rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] overflow-hidden",
-						children: recentAddedNotes.map((note) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							onClick: () => onOpenNote(note),
-							className: "w-full text-left px-5 py-4 hover:bg-[#F4F8FE] dark:hover:bg-[#132B4C] transition-colors flex items-center justify-between gap-4",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-start gap-3.5 min-w-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "w-10 h-10 rounded-xl bg-[#EAF3FF] dark:bg-[#0D2B52] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0 mt-0.5",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(FileText, { className: "w-5 h-5" })
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "min-w-0",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "text-sm font-semibold text-[#0D2B52] dark:text-white line-clamp-1",
-										children: note.title
-									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400",
-										children: [
-											/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["Semester ", note.semesterId] }),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: note.isPremium ? "text-[#42A5F5] font-medium" : "",
-												children: note.isPremium ? "Premium" : "Free"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: note.noteType }),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-												className: "tabular-nums",
-												children: [note.readMinutes, " min"]
-											})
-										]
-									})]
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4 text-slate-500 shrink-0" })]
-						}, note.id))
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "lg:col-span-4 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 flex flex-col justify-between",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
-						/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-							className: "font-display text-base font-bold text-[#0D2B52] dark:text-white",
-							children: "Daily Motivation"
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed",
-							children: settings.dailyMotivation
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "mt-5 pt-4 border-t border-[#D6E6F9]/80 dark:border-[#1E3A5F]",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h4", {
-								className: "text-xs font-semibold text-slate-500 mb-2.5",
-								children: "Recent Activity"
-							}), attempts.length === 0 && recentNotes.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-xs text-slate-500 leading-relaxed",
-								children: "Open a note or attempt a quiz to see your study progress here."
-							}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "space-y-2 text-xs",
-								children: [attempts.slice(0, 2).map((att) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center justify-between gap-2 text-slate-700 dark:text-blue-100/90",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "truncate",
-										children: att.quizTitle
-									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "font-semibold text-[#42A5F5] tabular-nums shrink-0",
-										children: [att.percentage, "%"]
-									})]
-								}, att.id)), recentNotes.slice(0, 2).map((rn) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center justify-between gap-2 text-slate-700 dark:text-blue-100/90",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "truncate",
-										children: ["Read: ", rn.title]
-									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "text-slate-500 shrink-0",
-										children: ["Sem ", rn.semesterId]
-									})]
-								}, rn.id))]
-							})]
-						})
-					] }), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						onClick: () => onNavigate(student?.isPremium ? "premium-notes" : "premium-purchase"),
-						className: "mt-5 w-full min-h-[48px] px-4 rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow text-white text-sm font-semibold flex items-center justify-between transition-all",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: student?.isPremium ? "Open Premium Notes" : "Upgrade to Premium" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "w-8 h-8 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4" })
-						})]
-					})]
-				})]
-			})
-		]
-	});
-}
-// src/components/OnboardingScreens.tsx
-function SplashScreen({ settings, onDone }) {
-	import_react.useEffect(() => {
-		const timer = window.setTimeout(onDone, 1500);
-		return () => window.clearTimeout(timer);
-	}, [onDone]);
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "min-h-screen w-full flex flex-col items-center justify-center bg-[#071426] px-6 text-[#F4F4F6] relative overflow-hidden",
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-[radial-gradient(circle_at_30%_22%,rgba(26,86,153,0.38),transparent_48%),radial-gradient(circle_at_75%_80%,rgba(79,148,220,0.22),transparent_52%)]" }),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 flex flex-col items-center text-center animate-scale-in",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mb-6 rounded-3xl bg-[#0D2B52]/90 p-4 border border-[#1565C0]/45 blue-card-glow",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 64 })
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-						className: "font-display text-3xl sm:text-4xl font-bold tracking-tight text-white",
-						children: settings.appName
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "mt-2 max-w-xs text-sm sm:text-base text-[#42A5F5]",
-						children: settings.tagline
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mt-10 h-1 w-36 overflow-hidden rounded-full bg-white/10",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-full w-2/3 animate-pulse rounded-full bg-[#1565C0]" })
-					})
-				]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-				className: "absolute bottom-8 text-xs tracking-wide text-slate-500",
-				children: ["Exclusively for B.Sc. Nursing Students · Founded by ", settings.founder]
-			})
-		]
-	});
-}
-function WelcomeScreen({ settings, onNavigate, onExploreGuest }) {
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col relative overflow-hidden",
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(26,86,153,0.18),transparent_68%)] dark:opacity-100 opacity-55" }),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
-				className: "relative z-10 w-full max-w-6xl mx-auto flex items-center justify-between gap-8 px-6 py-5",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-2.5 shrink-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 32 }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "font-display text-lg font-bold tracking-tight text-[#0D2B52] dark:text-[#F4F4F6] whitespace-nowrap",
-						children: settings.appName
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-					onClick: () => onNavigate("admin-login"),
-					className: "text-sm font-medium text-slate-600 hover:text-[#1565C0] dark:text-slate-400 dark:hover:text-[#42A5F5] transition-colors whitespace-nowrap shrink-0 min-h-[44px] px-2",
-					children: "Admin Portal"
-				})]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("main", {
-				className: "relative z-10 flex-1 w-full max-w-6xl mx-auto px-5 sm:px-6 pb-12 pt-6 lg:pt-12 flex flex-col gap-8",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-						className: "text-center animate-fade-up pt-2 sm:pt-4",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-							className: "font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0D2B52] dark:text-white leading-[1.08] uppercase",
-							children: "WELCOME ASPIRANT"
-						})
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-						className: "w-full max-w-2xl mx-auto animate-fade-up",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							onClick: onExploreGuest,
-							className: "group w-full rounded-3xl bg-gradient-to-r from-[#5E242D] via-[#762F3A] to-[#8C3B47] px-6 py-5 sm:px-8 sm:py-6 flex items-center justify-between gap-4 text-left text-white border border-[#9E4956]/60 shadow-[0_14px_34px_-10px_rgba(118,47,58,0.55),0_0_24px_-6px_rgba(118,47,58,0.42)] hover:shadow-[0_18px_40px_-8px_rgba(118,47,58,0.68),0_0_32px_-4px_rgba(140,59,71,0.52)] hover:-translate-y-0.5 active:scale-[0.985] transition-all duration-200 cursor-pointer",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-4 min-w-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(BookOpen, { className: "w-6 h-6 sm:w-7 sm:h-7 text-white" })
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "font-display text-2xl sm:text-3xl font-bold tracking-tight text-white",
-									children: "Study Material"
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white text-[#762F3A] flex items-center justify-center shrink-0 shadow-sm group-hover:translate-x-1 transition-transform",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-5 h-5" })
-							})]
-						})
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch mt-1",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "lg:col-span-6 flex flex-col justify-center items-center lg:items-start animate-fade-up",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "w-full max-w-md lg:max-w-none flex flex-col sm:flex-row gap-3",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									onClick: () => onNavigate("register"),
-									className: "min-h-[48px] px-6 py-3 rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all whitespace-nowrap flex-1 sm:flex-initial",
-									children: ["Create Student Account", /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4" })]
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									onClick: () => onNavigate("login"),
-									className: "min-h-[48px] px-6 py-3 rounded-2xl border border-blue-200 dark:border-[#1E3A5F] bg-white dark:bg-[#0D1F38] text-[#0D2B52] dark:text-[#F4F4F6] hover:border-[#1565C0]/60 font-semibold text-sm transition-colors whitespace-nowrap flex-1 sm:flex-initial",
-									children: "Student Login"
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "w-full mt-8 pt-6 border-t border-[#D6E6F9] dark:border-[#1E3A5F] grid grid-cols-3 gap-4 text-center lg:text-left",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
-										children: "8"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "text-xs text-slate-500",
-										children: "Semesters"
-									})] }),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
-										children: "100%"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "text-xs text-slate-500",
-										children: "Offline Ready"
-									})] }),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white",
-										children: "INC"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "text-xs text-slate-500",
-										children: "Aligned Structure"
-									})] })
-								]
-							})]
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "lg:col-span-6 flex items-stretch",
-							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "relative w-full min-h-[260px] sm:min-h-[300px] lg:min-h-[340px] rounded-3xl overflow-hidden bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] blue-card-glow",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
-										src: "/src/assets/images/hero_nursing_study_1797686563247.jpg",
-										alt: "B.Sc. Nursing textbooks, stethoscope, and neat study notes on a bright desk",
-										fallbackTitle: "Study With Prince — Nursing Study Hub",
-										className: "w-full h-full object-cover"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426] via-[#0D2B52]/40 to-transparent" }),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "absolute bottom-0 inset-x-0 p-6 flex items-end justify-between gap-4 text-white",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-											className: "text-xs font-medium text-[#42A5F5]",
-											children: [
-												"Curated by ",
-												settings.founder,
-												" · B.Sc. Nursing Companion"
-											]
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "mt-1 font-display text-lg font-semibold leading-snug",
-											children: "Notes, VVI Answers, Quizzes & Anatomy Diagrams in one calm workspace."
-										})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-											onClick: onExploreGuest,
-											"aria-label": "Open study workspace",
-											className: "w-11 h-11 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0 hover:scale-105 transition-transform",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-5 h-5" })
-										})]
-									})
-								]
-							})
-						})]
-					})
-				]
-			})
-		]
-	});
-}
-function RegisterScreen({ semesters, onSuccess, onNavigate }) {
-	const [fullName, setFullName] = import_react.useState("");
-	const [mobile, setMobile] = import_react.useState("");
-	const [college, setCollege] = import_react.useState("");
-	const [semesterId, setSemesterId] = import_react.useState(1);
-	const [password, setPassword] = import_react.useState("");
-	const [showPass, setShowPass] = import_react.useState(false);
-	const [photoUrl, setPhotoUrl] = import_react.useState("");
-	const [consent, setConsent] = import_react.useState(false);
-	const [error, setError] = import_react.useState("");
-	const [loading, setLoading] = import_react.useState(false);
-	const handlePhoto = (e) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-		if (file.size > 22e4) {
-			setError("Please pick a profile photo smaller than 220 KB.");
-			return;
-		}
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result === "string") {
-				setPhotoUrl(reader.result);
-				setError("");
-			}
-		};
-		reader.readAsDataURL(file);
-	};
-	const handleSubmit = async (e) => {
-		e.preventDefault();
-		setError("");
-		setLoading(true);
-		try {
-			const res = await apiFetch("/api/auth/register", {
-				method: "POST",
-				body: JSON.stringify({
-					fullName,
-					mobile,
-					college,
-					semesterId,
-					password,
-					photoUrl,
-					consentAccepted: consent
-				})
-			});
-			setStudentToken(res.token);
-			onSuccess(res.student);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Registration failed.");
-		} finally {
-			setLoading(false);
-		}
-	};
-	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col",
-		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "w-full max-w-2xl mx-auto px-5 py-6",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				onClick: () => onNavigate("welcome"),
-				className: "inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-[#42A5F5] min-h-[44px]",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "w-4 h-4" }), "Back"]
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "mt-2 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-6 sm:p-8 animate-fade-up",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-3 mb-6",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 40 }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-							className: "font-display text-2xl font-bold text-[#0D2B52] dark:text-white",
-							children: "Student Registration"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-sm text-slate-500 dark:text-slate-400",
-							children: "Minimal details needed to sync your study profile and bookmarks."
-						})] })]
-					}),
-					error && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mb-5 rounded-xl border border-[#1565C0]/50 bg-[#1565C0]/15 px-4 py-3 text-sm text-[#1565C0] dark:text-[#F2C3CB]",
-						children: error
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
-						onSubmit: handleSubmit,
-						className: "space-y-4",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-4 pb-2",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "w-16 h-16 rounded-2xl overflow-hidden bg-[#0D2B52] border border-[#1565C0]/40 flex items-center justify-center shrink-0 text-[#42A5F5] font-display text-xl font-bold",
-									children: photoUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-										src: photoUrl,
-										alt: "Profile preview",
-										className: "w-full h-full object-cover"
-									}) : (fullName.trim()[0] || "S").toUpperCase()
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("label", {
-									className: "cursor-pointer inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-[#F4F8FE] dark:bg-[#132B4C] text-xs font-medium text-[#0D2B52] dark:text-zinc-200 hover:border-[#1565C0]/60 transition-colors",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx(Upload, { className: "w-4 h-4 text-[#42A5F5]" }),
-										"Upload Photo (Optional)",
-										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-											type: "file",
-											accept: "image/png,image/jpeg,image/webp",
-											className: "hidden",
-											onChange: handlePhoto
-										})
-									]
-								})]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
-									children: "Full Name *"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "text",
-									required: true,
-									value: fullName,
-									onChange: (e) => setFullName(e.target.value),
-									placeholder: "e.g., Priya Sharma",
-									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
-								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
-									children: "Mobile Number *"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "tel",
-									required: true,
-									value: mobile,
-									onChange: (e) => setMobile(e.target.value),
-									placeholder: "10-digit mobile number",
-									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0] tabular-nums"
-								})] })]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
-									children: "College Name (Optional)"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "text",
-									value: college,
-									onChange: (e) => setCollege(e.target.value),
-									placeholder: "Your Nursing College",
-									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
-								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
-									children: "Current Semester *"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("select", {
-									value: semesterId,
-									onChange: (e) => setSemesterId(Number(e.target.value)),
-									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]",
-									children: semesters.map((s) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
-										value: s.id,
-										children: s.name
-									}, s.id))
-								})] })]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-								className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
-								children: "Create Password * (min. 6 characters)"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "relative",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: showPass ? "text" : "password",
-									required: true,
-									minLength: 6,
-									value: password,
-									onChange: (e) => setPassword(e.target.value),
-									placeholder: "Choose a secure password",
-									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => setShowPass((v) => !v),
-									className: "absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500",
-									"aria-label": "Toggle password visibility",
-									children: showPass ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
-								})]
-							})] }),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
-								className: "flex items-start gap-3 pt-2 cursor-pointer select-none",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "checkbox",
-									checked: consent,
-									onChange: (e) => setConsent(e.target.checked),
-									className: "mt-1 h-4 w-4 rounded border-zinc-500 accent-[#1565C0]"
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-									className: "text-xs leading-relaxed text-slate-600 dark:text-slate-400",
-									children: [
-										"I agree to the",
-										" ",
-										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-											type: "button",
-											onClick: () => onNavigate("privacy"),
-											className: "text-[#1565C0] dark:text-[#42A5F5] font-medium hover:underline",
-											children: "Privacy Policy & Terms"
-										}),
-										". My profile data is used strictly for learning progress, bookmarks, and membership verification, and I can delete my account anytime."
-									]
-								})]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "submit",
-								disabled: loading,
-								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all mt-2",
-								children: loading ? "Creating Account…" : "Complete Registration"
-							})
-						]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-6 flex items-center justify-between text-sm text-slate-600 dark:text-slate-400",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Already registered?" }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							onClick: () => onNavigate("login"),
-							className: "font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline",
-							children: "Log in here"
-						})]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-5 pt-4 border-t border-blue-100/80 dark:border-[#1E3A5F] flex items-center gap-2 text-xs text-slate-500",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "w-4 h-4 text-[#42A5F5] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Passwords are salted and hashed server-side using scrypt." })]
-					})
-				]
-			})]
-		})
-	});
-}
-function LoginScreen({ onSuccess, onNavigate }) {
-	const [mobile, setMobile] = import_react.useState("");
-	const [password, setPassword] = import_react.useState("");
-	const [error, setError] = import_react.useState("");
-	const [loading, setLoading] = import_react.useState(false);
-	const handleSubmit = async (e) => {
-		e.preventDefault();
-		setError("");
-		setLoading(true);
-		try {
-			const res = await apiFetch("/api/auth/login", {
-				method: "POST",
-				body: JSON.stringify({
-					mobile,
-					password
-				})
-			});
-			setStudentToken(res.token);
-			onSuccess(res.student);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Login failed.");
-		} finally {
-			setLoading(false);
-		}
-	};
-	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col",
-		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "w-full max-w-md mx-auto px-5 py-8",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				onClick: () => onNavigate("welcome"),
-				className: "inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-[#42A5F5] min-h-[44px]",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "w-4 h-4" }), "Back"]
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "mt-2 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-6 sm:p-8 animate-fade-up",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-3 mb-6",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 40 }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-							className: "font-display text-2xl font-bold text-[#0D2B52] dark:text-white",
-							children: "Welcome Back"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-sm text-slate-500 dark:text-slate-400",
-							children: "Sign in to continue studying."
-						})] })]
-					}),
-					error && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mb-4 rounded-xl border border-[#1565C0]/50 bg-[#1565C0]/15 px-4 py-3 text-sm text-[#1565C0] dark:text-[#F2C3CB]",
-						children: error
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
-						onSubmit: handleSubmit,
-						className: "space-y-4",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-								className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
-								children: "Mobile Number"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-								type: "tel",
-								required: true,
-								value: mobile,
-								onChange: (e) => setMobile(e.target.value),
-								placeholder: "Registered mobile number",
-								className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0] tabular-nums"
-							})] }),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-								className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
-								children: "Password"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-								type: "password",
-								required: true,
-								value: password,
-								onChange: (e) => setPassword(e.target.value),
-								placeholder: "Your password",
-								className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
-							})] }),
-							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "submit",
-								disabled: loading,
-								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all",
-								children: loading ? "Signing In…" : "Sign In"
-							})
-						]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-6 flex items-center justify-between text-sm text-slate-600 dark:text-slate-400",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "New student?" }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							onClick: () => onNavigate("register"),
-							className: "font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline",
-							children: "Create Account"
-						})]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-4 pt-4 border-t border-blue-100/80 dark:border-[#1E3A5F] flex items-center justify-between text-xs text-slate-500",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-							className: "inline-flex items-center gap-1.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-3.5 h-3.5 text-[#42A5F5]" }), "Secure session token"]
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							onClick: () => onNavigate("admin-login"),
-							className: "font-medium hover:text-[#42A5F5]",
-							children: "Admin Login"
-						})]
-					})
-				]
-			})]
-		})
-	});
-}
 // src/components/ProfileAndPremium.tsx
+var DEFAULT_PROFILE_PHOTO = "/assets/aistudio/file_000000007a9c82119bc158238f511009_8b303d52.png";
 function formatDate(iso) {
 	if (!iso) return "—";
 	const d = new Date(iso);
@@ -62590,6 +61653,14 @@ function ProfileScreen({ student, semesters, theme, onToggleTheme, bookmarkCount
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "rounded-3xl bg-white dark:bg-[#0D1F38] border border-blue-100 dark:border-[#1E3A5F] p-8 text-center space-y-4 shadow-sm",
 			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "mx-auto w-28 h-28 sm:w-32 sm:h-32 rounded-3xl overflow-hidden bg-[#FAF8F4] border-2 border-[#1565C0]/30 blue-card-glow p-1",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+						src: DEFAULT_PROFILE_PHOTO,
+						alt: "Profile photo",
+						className: "w-full h-full object-contain rounded-2xl"
+					})
+				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
 					className: "font-display text-2xl font-bold text-[#0D2B52] dark:text-white",
 					children: "Student Profile"
@@ -62612,15 +61683,23 @@ function ProfileScreen({ student, semesters, theme, onToggleTheme, bookmarkCount
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "pt-5 border-t border-blue-100 dark:border-[#1E3A5F] flex flex-wrap items-center justify-center gap-4 text-xs",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						onClick: onToggleTheme,
-						className: "inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 min-h-[36px]",
-						children: [theme === "dark" ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "w-4 h-4" }), theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						onClick: () => onNavigate("admin-login"),
-						className: "text-[#1565C0] dark:text-[#42A5F5] font-semibold min-h-[36px]",
-						children: "Admin Panel"
-					})]
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							onClick: onToggleTheme,
+							className: "inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 min-h-[36px]",
+							children: [theme === "dark" ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "w-4 h-4" }), theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							onClick: () => onNavigate("image-studio"),
+							className: "text-[#1565C0] dark:text-[#42A5F5] font-semibold min-h-[36px]",
+							children: "Free 2D/3D Images"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							onClick: () => onNavigate("admin-login"),
+							className: "text-[#1565C0] dark:text-[#42A5F5] font-semibold min-h-[36px]",
+							children: "Admin Panel"
+						})
+					]
 				})
 			]
 		})
@@ -62704,12 +61783,12 @@ function ProfileScreen({ student, semesters, theme, onToggleTheme, bookmarkCount
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center gap-4",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-[#EAF3FF] dark:bg-[#132B4C] border border-blue-200/80 dark:border-[#27466E] flex items-center justify-center shrink-0 text-[#1565C0] dark:text-[#42A5F5] font-display text-2xl font-bold",
-						children: student.photoUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-							src: student.photoUrl,
+						className: "relative w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden bg-[#FAF8F4] border-2 border-[#1565C0]/30 blue-card-glow p-1 shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+							src: student.photoUrl || "/assets/aistudio/file_000000007a9c82119bc158238f511009_8b303d52.png",
 							alt: student.fullName,
-							className: "w-full h-full object-cover"
-						}) : student.fullName[0]?.toUpperCase()
+							className: "w-full h-full object-contain rounded-2xl"
+						})
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
 							className: "font-display text-xl sm:text-2xl font-bold text-[#0D2B52] dark:text-white",
@@ -63562,6 +62641,1578 @@ function PaymentStatusScreen({ transaction, onOpenPremium, onRetry, onHome }) {
 					})]
 				})
 			]
+		})
+	});
+}
+// src/components/HomeDashboard.tsx
+function HomeDashboard({ settings, student, selectedSemesterId, onSelectSemester, semesters, notes, notifications, recentNotes, attempts, streakDays, onNavigate, onOpenNote, onGlobalSearch }) {
+	const [searchInput, setSearchInput] = import_react.useState("");
+	const greetingName = student ? student.fullName : "Nursing Student";
+	const currentSemester = semesters.find((s) => s.id === selectedSemesterId) || semesters[0];
+	const latestNotice = notifications[0];
+	const recentAddedNotes = import_react.useMemo(() => {
+		const semMatches = notes.filter((n) => n.semesterId === selectedSemesterId);
+		return (semMatches.length > 0 ? semMatches : notes).slice(0, 4);
+	}, [notes, selectedSemesterId]);
+	const avgQuizPct = import_react.useMemo(() => {
+		if (attempts.length === 0) return 0;
+		return Math.round(attempts.reduce((sum, a) => sum + a.percentage, 0) / attempts.length);
+	}, [attempts]);
+	const quickAccessItems = [
+		{
+			key: "vvi",
+			label: "VVI Bank",
+			icon: CircleQuestionMark,
+			screen: "vvi"
+		},
+		{
+			key: "pyq",
+			label: "PYQ Papers",
+			icon: FileQuestionMark,
+			screen: "pyq"
+		},
+		{
+			key: "freeNotes",
+			label: "Free Notes",
+			icon: BookOpen,
+			screen: "free-notes"
+		},
+		{
+			key: "premiumNotes",
+			label: "Premium",
+			icon: Crown,
+			screen: "premium-notes",
+			highlight: true
+		}
+	];
+	const secondaryModules = [
+		{
+			key: "quizzes",
+			title: "Online Quiz",
+			subtitle: "Daily & subject MCQs",
+			icon: Sparkles,
+			screen: "quiz-dashboard"
+		},
+		{
+			key: "mockTests",
+			title: "Mock Tests",
+			subtitle: "Timed exam simulator",
+			icon: Timer,
+			screen: "mock-test"
+		},
+		{
+			key: "mindMaps",
+			title: "Mind Maps",
+			subtitle: "Visual topic review",
+			icon: GitBranch,
+			screen: "mind-maps"
+		},
+		{
+			key: "diagrams",
+			title: "3D Anatomy",
+			subtitle: "20 models · 360° lab",
+			icon: Image,
+			screen: "anatomy-3d"
+		},
+		{
+			key: "flashcards",
+			title: "Flashcards",
+			subtitle: "Normal values & terms",
+			icon: Layers$1,
+			screen: "flashcards"
+		},
+		{
+			key: "doubts",
+			title: "Ask Doubt",
+			subtitle: "Reply from Prince",
+			icon: MessageSquare,
+			screen: "doubts"
+		}
+	];
+	const handleSearch = (e) => {
+		e.preventDefault();
+		if (searchInput.trim()) onGlobalSearch(searchInput.trim());
+	};
+	const hour = (/* @__PURE__ */ new Date()).getHours();
+	const timeGreeting = hour < 12 ? "Good Morning," : hour < 17 ? "Good Afternoon," : "Good Evening,";
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "space-y-6 pb-8 animate-fade-up",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+				className: "grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "lg:col-span-6 flex flex-col gap-5",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-3.5 min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									onClick: () => onNavigate("profile"),
+									className: "w-12 h-12 rounded-full overflow-hidden bg-[#FAF8F4] border-2 border-[#1565C0]/45 flex items-center justify-center shrink-0 hover:scale-105 transition-transform p-0.5 shadow-sm",
+									"aria-label": "Open student profile",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+										src: student?.photoUrl || "/assets/aistudio/file_000000007a9c82119bc158238f511009_8b303d52.png",
+										alt: student?.fullName || "Student profile",
+										className: "w-full h-full object-contain rounded-full"
+									})
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-xs text-slate-500 dark:text-slate-400",
+										children: timeGreeting
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+										className: "font-display text-xl sm:text-2xl font-bold tracking-tight text-[#0D2B52] dark:text-white truncate",
+										children: greetingName
+									})]
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								onClick: () => onNavigate("notifications"),
+								className: "w-11 h-11 rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] hover:border-[#1565C0]/60 flex items-center justify-center transition-colors shrink-0",
+								"aria-label": "Open notifications",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Bell, { className: "w-5 h-5 text-[#1565C0] dark:text-[#42A5F5]" })
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "rounded-3xl blue-hero-surface border border-[#1565C0]/45 p-6 text-white relative overflow-hidden",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Stethoscope, {
+								"aria-hidden": "true",
+								className: "pointer-events-none absolute -right-4 -bottom-4 w-36 h-36 text-[#1565C0]/28 rotate-[-14deg]"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative z-10 flex items-end justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+										className: "inline-flex items-center gap-1.5 text-xs font-medium text-[#90CAF9]",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Calendar, { className: "w-3.5 h-3.5" }), "Active Study Focus"]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+										className: "mt-2 font-display text-2xl sm:text-[26px] font-bold tracking-tight",
+										children: currentSemester?.name || "Semester 1"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "mt-1 text-xs sm:text-sm text-blue-100/90 max-w-xs leading-snug",
+										children: currentSemester?.tagline || "Core subjects, VVI bank & revision notes"
+									})
+								] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									onClick: () => onNavigate("subjects"),
+									"aria-label": "Open active semester subjects",
+									className: "w-11 h-11 rounded-full bg-white text-[#0D2B52] hover:bg-[#EAF3FF] flex items-center justify-center shrink-0 transition-all hover:scale-105",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-5 h-5" })
+								})]
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-3 mb-3.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+									className: "font-display text-base font-bold text-[#0D2B52] dark:text-white",
+									children: "Study Overview"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									onClick: () => onNavigate("semesters"),
+									className: "text-xs font-medium text-[#1565C0] dark:text-[#42A5F5] hover:underline",
+									children: currentSemester?.name
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "grid grid-cols-3 gap-2.5",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9]/70 dark:border-[#1E3A5F] p-3.5",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx(Flame, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] mb-2" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
+												children: streakDays
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "text-[11px] text-slate-500 dark:text-slate-400",
+												children: "day streak"
+											})
+										]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9]/70 dark:border-[#1E3A5F] p-3.5",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx(BookOpen, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] mb-2" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
+												children: recentNotes.length
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "text-[11px] text-slate-500 dark:text-slate-400",
+												children: "notes read"
+											})
+										]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9]/70 dark:border-[#1E3A5F] p-3.5",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] mb-2" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
+												children: attempts.length > 0 ? `${avgQuizPct}%` : "—"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "text-[11px] text-slate-500 dark:text-slate-400",
+												children: "quiz avg"
+											})
+										]
+									})
+								]
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "font-display text-base font-bold text-[#0D2B52] dark:text-white mb-3",
+							children: "Quick Access"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-4 gap-2.5",
+							children: quickAccessItems.filter((q) => settings.homeSections[q.key]).map((item) => {
+								const Icon = item.icon;
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									onClick: () => onNavigate(item.screen),
+									className: `blue-soft-hover rounded-2xl p-3 flex flex-col items-center justify-center gap-2 min-h-[86px] border ${item.highlight ? "bg-[#0D2B52] border-[#1565C0]/55 text-[#EAF3FF]" : "bg-white dark:bg-[#0D1F38] border-[#D6E6F9] dark:border-[#1E3A5F] text-[#0D2B52] dark:text-zinc-200"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: `w-10 h-10 rounded-xl flex items-center justify-center ${item.highlight ? "bg-[#1565C0] text-white" : "bg-[#1565C0]/12 dark:bg-[#132B4C] text-[#1565C0] dark:text-[#42A5F5]"}`,
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "w-5 h-5" })
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-[11px] font-medium text-center leading-tight whitespace-nowrap",
+										children: item.label
+									})]
+								}, item.key);
+							})
+						})] })
+					]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "lg:col-span-6 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] overflow-hidden flex flex-col",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "blue-hero-surface p-5 sm:p-6",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "font-display text-2xl font-bold text-white tracking-tight",
+							children: "Find the Right Study Material"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+							onSubmit: handleSearch,
+							className: "mt-4 flex items-center gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative flex-1",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Search, { className: "w-4 h-4 text-[#1565C0] absolute left-3.5 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "search",
+									value: searchInput,
+									onChange: (e) => setSearchInput(e.target.value),
+									placeholder: "Search notes, VVI questions, PYQs…",
+									className: "w-full min-h-[46px] rounded-2xl bg-white/95 border border-white/60 pl-10 pr-3.5 text-sm text-[#0D2B52] placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#4F94DC]"
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "submit",
+								className: "min-h-[46px] px-4 rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] text-white text-xs font-semibold shrink-0 transition-colors",
+								children: "Search"
+							})]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								onClick: () => onNavigate("premium-notes"),
+								className: "group relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden border border-[#D6E6F9] dark:border-[#1E3A5F] text-left blue-soft-hover",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
+										src: "/src/assets/images/premium_notes_showcase_1797686561275.jpg",
+										alt: "Handwritten B.Sc. Nursing revision notes and mind maps",
+										fallbackTitle: "Premium Notes & Revision",
+										className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426]/92 via-[#0D2B52]/45 to-transparent" }),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "absolute bottom-3.5 left-4 right-3.5 flex items-end justify-between gap-3 text-white",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "font-display text-base font-bold leading-snug",
+											children: "Handwritten & Revision Notes"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-xs text-blue-100/90",
+											children: "Exam strategy, mind maps, expected VVI packs"
+										})] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "w-9 h-9 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4" })
+										})]
+									})
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "grid grid-cols-2 gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									onClick: () => onNavigate("anatomy-3d"),
+									className: "group relative h-36 sm:h-40 rounded-2xl overflow-hidden border border-[#D6E6F9] dark:border-[#1E3A5F] text-left blue-soft-hover",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
+											src: "/src/assets/images/diagram_human_heart_1797686562629.jpg",
+											alt: "3D Human Anatomy Lab for B.Sc. Nursing",
+											fallbackTitle: "3D Anatomy Lab",
+											className: "w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426]/92 via-[#0D2B52]/35 to-transparent" }),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "absolute bottom-3 left-3.5 right-3 flex items-end justify-between gap-2 text-white",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-display text-sm font-bold leading-tight",
+												children: "3D Anatomy Lab"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "w-8 h-8 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-3.5 h-3.5" })
+											})]
+										})
+									]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									onClick: () => onNavigate("pyq"),
+									className: "group relative h-36 sm:h-40 rounded-2xl overflow-hidden border border-[#D6E6F9] dark:border-[#1E3A5F] text-left blue-soft-hover",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
+											src: "/src/assets/images/hero_nursing_study_1797686563247.jpg",
+											alt: "PYQ and VVI question bank for nursing students",
+											fallbackTitle: "PYQ & VVI Bank",
+											className: "w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426]/92 via-[#0D2B52]/35 to-transparent" }),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "absolute bottom-3 left-3.5 right-3 flex items-end justify-between gap-2 text-white",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-display text-sm font-bold leading-tight",
+												children: "PYQ & VVI Papers"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "w-8 h-8 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-3.5 h-3.5" })
+											})]
+										})
+									]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								onClick: () => onNavigate("doubts"),
+								className: "w-full rounded-2xl bg-[#F4F8FE] dark:bg-[#132B4C] border border-[#D6E6F9] dark:border-[#1E3A5F] hover:border-[#1565C0]/55 p-3.5 flex items-center justify-between gap-3 text-left transition-colors",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-3 min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "w-10 h-10 rounded-xl bg-[#1565C0]/15 text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageSquare, { className: "w-5 h-5" })
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "font-display text-sm font-bold text-[#0D2B52] dark:text-white",
+											children: "Ask Your Doubt to Prince"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-xs text-slate-500 dark:text-slate-400 truncate",
+											children: "Submit nursing questions or diagram photos anytime"
+										})]
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4 text-[#1565C0] dark:text-[#42A5F5] shrink-0" })]
+							})
+						]
+					})]
+				})]
+			}),
+			settings.announcementBanner && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+				onClick: () => onNavigate("notifications"),
+				className: "w-full text-left rounded-2xl bg-[#0D2B52]/90 border border-[#1565C0]/40 px-4 py-3.5 flex items-center justify-between gap-4 hover:border-[#1565C0] transition-colors",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "min-w-0",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "text-xs font-semibold text-[#42A5F5]",
+							children: "Announcement"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "mx-2 text-slate-500",
+							"aria-hidden": "true",
+							children: "·"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "text-xs sm:text-sm text-[#F4F4F6]",
+							children: latestNotice ? latestNotice.title : settings.announcementBanner
+						})
+					]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4 text-[#42A5F5] shrink-0" })]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("section", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center justify-between mb-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+					className: "font-display text-lg font-bold text-[#0D2B52] dark:text-white",
+					children: "Select Semester"
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					onClick: () => onNavigate("semesters"),
+					className: "text-xs font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline min-h-[36px]",
+					children: "All 8 Semesters"
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1",
+				children: semesters.map((sem) => {
+					const active = sem.id === selectedSemesterId;
+					return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						onClick: () => onSelectSemester(sem.id),
+						className: `min-h-[44px] px-4 py-2 rounded-2xl text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 ${active ? "bg-[#1565C0] text-white blue-active-glow border border-[#0D47A1]" : "bg-white dark:bg-[#0D1F38] text-slate-700 dark:text-blue-100/90 border border-[#D6E6F9] dark:border-[#1E3A5F] hover:border-[#1565C0]/55"}`,
+						children: sem.name
+					}, sem.id);
+				})
+			})] }),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("section", { children: [
+				/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+					className: "font-display text-lg font-bold text-[#0D2B52] dark:text-white mb-3",
+					children: "Interactive Practice Tools"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3",
+					children: secondaryModules.filter((m) => settings.homeSections[m.key]).map((mod) => {
+						const Icon = mod.icon;
+						return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							onClick: () => onNavigate(mod.screen),
+							className: "blue-soft-hover text-left rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-4 min-h-[104px] flex flex-col justify-between",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "w-9 h-9 rounded-xl bg-[#EAF3FF] dark:bg-[#0D2B52] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "w-4 h-4" })
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "mt-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "font-display text-sm font-semibold text-[#0D2B52] dark:text-white",
+									children: mod.title
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1",
+									children: mod.subtitle
+								})]
+							})]
+						}, mod.key);
+					})
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					onClick: () => onNavigate("image-studio"),
+					className: "mt-4 w-full rounded-2xl bg-gradient-to-r from-[#0D2B52] via-[#164B8A] to-[#1A5699] p-4 sm:p-5 flex items-center justify-between gap-4 text-left text-white border border-[#4F94DC]/35 blue-card-glow hover:-translate-y-0.5 transition-all",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-3.5 min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(WandSparkles, { className: "w-5 h-5 text-white" })
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "font-display text-sm sm:text-base font-bold text-white leading-tight",
+								children: "Free 2D & 3D Image Generator"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-xs text-blue-100/90 mt-0.5 truncate",
+								children: "Create nursing diagrams, illustrations & realistic 3D renders — free, no subscription"
+							})]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "w-9 h-9 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4" })
+					})]
+				})
+			] }),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+				className: "grid grid-cols-1 lg:grid-cols-12 gap-5",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "lg:col-span-8",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-between mb-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "font-display text-lg font-bold text-[#0D2B52] dark:text-white",
+							children: "Recently Added Notes"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							onClick: () => onNavigate("free-notes"),
+							className: "text-xs font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline min-h-[36px]",
+							children: "View Library"
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "divide-y divide-blue-200/80 dark:divide-[#1E3A5F] rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] overflow-hidden",
+						children: recentAddedNotes.map((note) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							onClick: () => onOpenNote(note),
+							className: "w-full text-left px-5 py-4 hover:bg-[#F4F8FE] dark:hover:bg-[#132B4C] transition-colors flex items-center justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-start gap-3.5 min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "w-10 h-10 rounded-xl bg-[#EAF3FF] dark:bg-[#0D2B52] text-[#1565C0] dark:text-[#42A5F5] flex items-center justify-center shrink-0 mt-0.5",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(FileText, { className: "w-5 h-5" })
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-semibold text-[#0D2B52] dark:text-white line-clamp-1",
+										children: note.title
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["Semester ", note.semesterId] }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												"aria-hidden": "true",
+												children: "·"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: note.isPremium ? "text-[#42A5F5] font-medium" : "",
+												children: note.isPremium ? "Premium" : "Free"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												"aria-hidden": "true",
+												children: "·"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: note.noteType }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												"aria-hidden": "true",
+												children: "·"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+												className: "tabular-nums",
+												children: [note.readMinutes, " min"]
+											})
+										]
+									})]
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4 text-slate-500 shrink-0" })]
+						}, note.id))
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "lg:col-span-4 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 flex flex-col justify-between",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+							className: "font-display text-base font-bold text-[#0D2B52] dark:text-white",
+							children: "Daily Motivation"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed",
+							children: settings.dailyMotivation
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "mt-5 pt-4 border-t border-[#D6E6F9]/80 dark:border-[#1E3A5F]",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h4", {
+								className: "text-xs font-semibold text-slate-500 mb-2.5",
+								children: "Recent Activity"
+							}), attempts.length === 0 && recentNotes.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-xs text-slate-500 leading-relaxed",
+								children: "Open a note or attempt a quiz to see your study progress here."
+							}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "space-y-2 text-xs",
+								children: [attempts.slice(0, 2).map((att) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center justify-between gap-2 text-slate-700 dark:text-blue-100/90",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "truncate",
+										children: att.quizTitle
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "font-semibold text-[#42A5F5] tabular-nums shrink-0",
+										children: [att.percentage, "%"]
+									})]
+								}, att.id)), recentNotes.slice(0, 2).map((rn) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center justify-between gap-2 text-slate-700 dark:text-blue-100/90",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "truncate",
+										children: ["Read: ", rn.title]
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "text-slate-500 shrink-0",
+										children: ["Sem ", rn.semesterId]
+									})]
+								}, rn.id))]
+							})]
+						})
+					] }), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						onClick: () => onNavigate(student?.isPremium ? "premium-notes" : "premium-purchase"),
+						className: "mt-5 w-full min-h-[48px] px-4 rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow text-white text-sm font-semibold flex items-center justify-between transition-all",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: student?.isPremium ? "Open Premium Notes" : "Upgrade to Premium" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "w-8 h-8 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4" })
+						})]
+					})]
+				})]
+			})
+		]
+	});
+}
+// src/components/ImageStudioScreen.tsx
+var STYLES_2D = [
+	{
+		id: "flat-medical",
+		label: "Medical Illustration",
+		subtitle: "Clean flat textbook art"
+	},
+	{
+		id: "diagram",
+		label: "Labeled-Style Diagram",
+		subtitle: "Crisp clinical schematic"
+	},
+	{
+		id: "vector",
+		label: "Minimal Vector",
+		subtitle: "Modern sharp shapes"
+	},
+	{
+		id: "watercolor",
+		label: "Watercolor Art",
+		subtitle: "Soft hand-painted feel"
+	},
+	{
+		id: "sketch",
+		label: "Line Sketch",
+		subtitle: "Fine pencil notebook ink"
+	},
+	{
+		id: "anime",
+		label: "Cartoon / Anime",
+		subtitle: "Vibrant 2D cel shading"
+	}
+];
+var STYLES_3D = [
+	{
+		id: "realistic-3d",
+		label: "Realistic 3D",
+		subtitle: "Photoreal studio render"
+	},
+	{
+		id: "medical-3d",
+		label: "3D Anatomy Model",
+		subtitle: "Clean translucent medical"
+	},
+	{
+		id: "pixar-3d",
+		label: "Stylized 3D",
+		subtitle: "Smooth rounded character"
+	},
+	{
+		id: "isometric-3d",
+		label: "Isometric Clay",
+		subtitle: "Miniature matte diorama"
+	},
+	{
+		id: "glass-3d",
+		label: "Glassmorphism 3D",
+		subtitle: "Translucent blue glass"
+	},
+	{
+		id: "cinematic-3d",
+		label: "Cinematic 3D",
+		subtitle: "Dramatic volumetric light"
+	}
+];
+var STARTER_PROMPTS = {
+	"2d": [
+		"Cross-section of a human heart showing four chambers on a clean white background",
+		"Minimal blue stethoscope with medical notebook and ECG pulse line",
+		"Human respiratory system lungs and trachea textbook illustration",
+		"Modern hospital ward care scene in calm soft watercolor style"
+	],
+	"3d": [
+		"Realistic glowing human heart anatomical 3D model on a dark blue studio background",
+		"Glossy medical blue stethoscope resting on crisp glass surface, studio lighting",
+		"3D cutaway model of human brain lobes in soft blue and ivory colors",
+		"Miniature isometric modern nursing clinic room with hospital bed and monitor"
+	]
+};
+var HISTORY_KEY = "swp_generated_images_v1";
+function loadHistory() {
+	try {
+		const raw = localStorage.getItem(HISTORY_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+	} catch {
+		return [];
+	}
+}
+function saveHistory(items) {
+	try {
+		localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 6)));
+	} catch {
+		try {
+			localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 2)));
+		} catch {}
+	}
+}
+function ImageStudioScreen({ onBack, onToast }) {
+	const [dimension, setDimension] = import_react.useState("3d");
+	const [styleId, setStyleId] = import_react.useState("realistic-3d");
+	const [aspect, setAspect] = import_react.useState("1:1");
+	const [prompt, setPrompt] = import_react.useState("");
+	const [loading, setLoading] = import_react.useState(false);
+	const [elapsedSec, setElapsedSec] = import_react.useState(0);
+	const [error, setError] = import_react.useState("");
+	const [current, setCurrent] = import_react.useState(null);
+	const [history, setHistory] = import_react.useState(() => loadHistory());
+	const styles = dimension === "2d" ? STYLES_2D : STYLES_3D;
+	import_react.useEffect(() => {
+		if (!styles.some((s) => s.id === styleId)) setStyleId(styles[0].id);
+	}, [
+		dimension,
+		styleId,
+		styles
+	]);
+	import_react.useEffect(() => {
+		if (!loading) {
+			setElapsedSec(0);
+			return;
+		}
+		const timer = window.setInterval(() => setElapsedSec((s) => s + 1), 1e3);
+		return () => window.clearInterval(timer);
+	}, [loading]);
+	const handleGenerate = async (overrideSeed) => {
+		const cleanPrompt = prompt.trim();
+		if (cleanPrompt.length < 3) {
+			setError("Please describe the image you want (at least 3 characters).");
+			return;
+		}
+		setError("");
+		setLoading(true);
+		try {
+			const res = await apiFetch("/api/images/generate", {
+				method: "POST",
+				body: JSON.stringify({
+					prompt: cleanPrompt,
+					dimension,
+					style: styleId,
+					aspect,
+					seed: overrideSeed
+				})
+			});
+			const styleLabel = styles.find((s) => s.id === res.style)?.label || res.style;
+			const record = {
+				id: `img-${Date.now()}`,
+				imageDataUrl: res.imageDataUrl,
+				mimeType: res.mimeType,
+				prompt: res.prompt,
+				style: res.style,
+				styleLabel,
+				dimension: res.dimension,
+				aspect: res.aspect,
+				seed: res.seed,
+				provider: res.provider,
+				createdAt: (/* @__PURE__ */ new Date()).toISOString()
+			};
+			setCurrent(record);
+			const nextHistory = [record, ...history.filter((h) => h.id !== record.id)].slice(0, 6);
+			setHistory(nextHistory);
+			saveHistory(nextHistory);
+			onToast(`${res.dimension.toUpperCase()} image generated!`);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Free image generation is temporarily busy. Please try again in a few seconds.");
+		} finally {
+			setLoading(false);
+		}
+	};
+	const handleDownload = (item) => {
+		const ext = item.mimeType.includes("png") ? "png" : "jpg";
+		const a = document.createElement("a");
+		a.href = item.imageDataUrl;
+		a.download = `study-with-prince-${item.dimension}-${item.seed}.${ext}`;
+		a.click();
+		onToast("Image download started.");
+	};
+	const handleCopyPrompt = async (text) => {
+		try {
+			await navigator.clipboard.writeText(text);
+			onToast("Prompt copied.");
+		} catch {
+			onToast("Could not copy prompt.");
+		}
+	};
+	const handleClearHistory = () => {
+		setHistory([]);
+		try {
+			localStorage.removeItem(HISTORY_KEY);
+		} catch {}
+		onToast("Recent images cleared.");
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "space-y-6 pb-10 animate-fade-up",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					onClick: onBack,
+					className: "inline-flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300 min-h-[40px]",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "w-4 h-4" }), "Back"]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: "px-3 py-1 rounded-full bg-[#EAF3FF] dark:bg-[#0D2B52] border border-blue-200 dark:border-[#1E4976] text-[11px] font-semibold text-[#1565C0] dark:text-[#90CAF9]",
+					children: "100% Free · No Subscription"
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "rounded-3xl blue-hero-surface p-6 sm:p-7 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "space-y-1.5",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "inline-flex items-center gap-2 text-blue-100 text-xs font-semibold",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(WandSparkles, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Study With Prince · Image Studio" })]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+							className: "font-display text-2xl sm:text-3xl font-bold tracking-tight",
+							children: "Free 2D & 3D Image Generator"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs sm:text-sm text-blue-100/90 max-w-xl",
+							children: "Describe any nursing diagram, anatomy visual, study poster, or creative scene and generate real 2D illustrations or realistic 3D renders for free."
+						})
+					]
+				})
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "lg:col-span-6 space-y-5 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 sm:p-6 shadow-sm",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs font-semibold text-[#0D2B52] dark:text-blue-200 mb-2",
+							children: "Image Dimension"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "grid grid-cols-2 gap-2.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => setDimension("2d"),
+								className: `min-h-[48px] px-4 rounded-2xl border text-sm font-bold inline-flex items-center justify-center gap-2 transition-all ${dimension === "2d" ? "bg-[#1565C0] border-[#0D47A1] text-white blue-active-glow" : "bg-[#F4F8FE] dark:bg-[#0A192D] border-[#D6E6F9] dark:border-[#1E3A5F] text-[#0D2B52] dark:text-slate-200"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Image, { className: "w-4 h-4" }), "2D Styles"]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => setDimension("3d"),
+								className: `min-h-[48px] px-4 rounded-2xl border text-sm font-bold inline-flex items-center justify-center gap-2 transition-all ${dimension === "3d" ? "bg-[#1565C0] border-[#0D47A1] text-white blue-active-glow" : "bg-[#F4F8FE] dark:bg-[#0A192D] border-[#D6E6F9] dark:border-[#1E3A5F] text-[#0D2B52] dark:text-slate-200"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Box, { className: "w-4 h-4" }), "3D Realistic"]
+							})]
+						})] }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+							className: "text-xs font-semibold text-[#0D2B52] dark:text-blue-200 mb-2",
+							children: [
+								"Choose ",
+								dimension.toUpperCase(),
+								" Style"
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-2 sm:grid-cols-3 gap-2",
+							children: styles.map((s) => {
+								const active = s.id === styleId;
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => setStyleId(s.id),
+									className: `p-3 rounded-2xl border text-left transition-all ${active ? "bg-[#EAF3FF] dark:bg-[#133156] border-[#1565C0] text-[#0D2B52] dark:text-white shadow-sm" : "bg-white dark:bg-[#0A192D] border-[#D6E6F9] dark:border-[#1E3A5F] text-slate-700 dark:text-slate-300 hover:border-[#1565C0]/50"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-xs font-bold leading-snug",
+										children: s.label
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1",
+										children: s.subtitle
+									})]
+								}, s.id);
+							})
+						})] }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs font-semibold text-[#0D2B52] dark:text-blue-200 mb-2",
+							children: "Aspect Ratio"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "flex flex-wrap gap-2",
+							children: [
+								"1:1",
+								"4:3",
+								"3:4",
+								"16:9"
+							].map((ratio) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setAspect(ratio),
+								className: `min-h-[38px] px-4 rounded-xl text-xs font-semibold border transition-colors ${aspect === ratio ? "bg-[#0D2B52] border-[#0D2B52] text-white" : "bg-[#F4F8FE] dark:bg-[#0A192D] border-[#D6E6F9] dark:border-[#1E3A5F] text-[#0D2B52] dark:text-slate-200"}`,
+								children: ratio
+							}, ratio))
+						})] }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between mb-1.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									htmlFor: "swp-img-prompt",
+									className: "text-xs font-semibold text-[#0D2B52] dark:text-blue-200",
+									children: "Describe Your Image"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "text-[11px] text-slate-400 tabular-nums",
+									children: [prompt.length, "/320"]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
+								id: "swp-img-prompt",
+								rows: 3,
+								maxLength: 320,
+								value: prompt,
+								onChange: (e) => setPrompt(e.target.value),
+								placeholder: dimension === "3d" ? "e.g., Realistic 3D model of a human heart showing valves and aorta on a clean blue studio background" : "e.g., Clean 2D textbook diagram of a human kidney nephron with clear shapes",
+								className: "w-full rounded-2xl border border-blue-200 dark:border-[#27466E] bg-[#F4F8FE] dark:bg-[#0A192D] p-3.5 text-sm text-[#0D2B52] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "mt-2.5 flex flex-wrap gap-1.5",
+								children: STARTER_PROMPTS[dimension].map((sample) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setPrompt(sample),
+									className: "text-left text-[11px] px-2.5 py-1.5 rounded-xl bg-[#EAF3FF] dark:bg-[#132B4C] text-[#1565C0] dark:text-[#90CAF9] hover:bg-blue-100 dark:hover:bg-[#1A3B66] transition-colors line-clamp-1 max-w-full",
+									children: sample
+								}, sample))
+							})
+						] }),
+						error && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "space-y-2 flex-1",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", { children: error }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									disabled: loading,
+									onClick: () => void handleGenerate(),
+									className: "font-semibold underline hover:no-underline",
+									children: "Try again now"
+								})]
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							disabled: loading,
+							onClick: () => void handleGenerate(),
+							className: "w-full min-h-[50px] px-6 rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow text-white font-display font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-70 transition-all",
+							children: loading ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin" }),
+								"Generating ",
+								dimension.toUpperCase(),
+								" image… (",
+								elapsedSec,
+								"s)"
+							] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(WandSparkles, { className: "w-4 h-4" }),
+								"Generate Free ",
+								dimension.toUpperCase(),
+								" Image"
+							] })
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed",
+							children: "Uses a genuinely free public image-generation tier (Pollinations). If traffic is busy or you hit the per-minute limit, wait a few seconds and retry."
+						})
+					]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "lg:col-span-6 space-y-4",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 shadow-sm space-y-4",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+									className: "font-display text-base font-bold text-[#0D2B52] dark:text-white",
+									children: "Generated Preview"
+								}), current && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "text-[11px] font-semibold text-[#1565C0] dark:text-[#90CAF9]",
+									children: [
+										current.dimension.toUpperCase(),
+										" · ",
+										current.styleLabel
+									]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "rounded-2xl overflow-hidden bg-[#F4F8FE] dark:bg-[#071426] border border-[#D6E6F9] dark:border-[#1E3A5F] min-h-[300px] sm:min-h-[360px] flex items-center justify-center relative",
+								children: loading ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "p-8 text-center space-y-3",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-9 h-9 text-[#1565C0] animate-spin mx-auto" }),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+											className: "font-display text-sm font-bold text-[#0D2B52] dark:text-white",
+											children: [
+												"Creating your ",
+												dimension.toUpperCase(),
+												" image…"
+											]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+											className: "text-xs text-slate-500 dark:text-slate-400",
+											children: [
+												"Free-tier generation typically takes 5–20 seconds (",
+												elapsedSec,
+												"s elapsed)"
+											]
+										})
+									]
+								}) : current ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+									src: current.imageDataUrl,
+									alt: current.prompt,
+									className: "w-full h-auto max-h-[520px] object-contain"
+								}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "p-8 text-center space-y-2.5 max-w-xs",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "w-14 h-14 mx-auto rounded-2xl bg-[#EAF3FF] dark:bg-[#0D2B52] flex items-center justify-center text-[#1565C0] dark:text-[#42A5F5]",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Image, { className: "w-7 h-7" })
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "font-display text-sm font-bold text-[#0D2B52] dark:text-white",
+											children: "Ready to Create"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-xs text-slate-500 dark:text-slate-400",
+											children: "Pick a 2D or 3D style, type a prompt on the left, and tap Generate to see your real image here."
+										})
+									]
+								})
+							}),
+							current && !loading && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "space-y-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+									className: "text-xs text-slate-600 dark:text-slate-300 leading-relaxed",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: "Prompt:" }),
+										" ",
+										current.prompt
+									]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex flex-wrap gap-2",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => handleDownload(current),
+											className: "min-h-[42px] px-4 rounded-xl bg-[#1565C0] hover:bg-[#0D47A1] text-white text-xs font-semibold inline-flex items-center gap-1.5",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-4 h-4" }), "Download Image"]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => void handleGenerate(Math.floor(Math.random() * 1e6)),
+											className: "min-h-[42px] px-4 rounded-xl bg-[#EAF3FF] dark:bg-[#132B4C] text-[#1565C0] dark:text-[#90CAF9] text-xs font-semibold inline-flex items-center gap-1.5",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: "w-3.5 h-3.5" }), "New Variation"]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => void handleCopyPrompt(current.prompt),
+											className: "min-h-[42px] px-3.5 rounded-xl border border-blue-200 dark:border-[#27466E] text-xs font-semibold text-[#0D2B52] dark:text-slate-200 inline-flex items-center gap-1.5",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5" }), "Copy Prompt"]
+										})
+									]
+								})]
+							})
+						]
+					}), history.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 space-y-3 shadow-sm",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h3", {
+								className: "font-display text-sm font-bold text-[#0D2B52] dark:text-white",
+								children: [
+									"Recent Creations (",
+									history.length,
+									")"
+								]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: handleClearHistory,
+								className: "text-xs text-slate-500 hover:text-red-600 inline-flex items-center gap-1",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "w-3.5 h-3.5" }), "Clear"]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-3 gap-2.5",
+							children: history.map((item) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => setCurrent(item),
+								className: `group rounded-2xl overflow-hidden border bg-[#F4F8FE] dark:bg-[#071426] text-left transition-all ${current?.id === item.id ? "border-[#1565C0] ring-2 ring-[#1565C0]/30" : "border-[#D6E6F9] dark:border-[#1E3A5F]"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "aspect-square overflow-hidden",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+										src: item.imageDataUrl,
+										alt: item.prompt,
+										className: "w-full h-full object-cover group-hover:scale-105 transition-transform"
+									})
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "px-2 py-1.5 text-[10px] font-semibold text-[#0D2B52] dark:text-slate-200 truncate",
+									children: [
+										item.dimension.toUpperCase(),
+										" · ",
+										item.styleLabel
+									]
+								})]
+							}, item.id))
+						})]
+					})]
+				})]
+			})
+		]
+	});
+}
+// src/components/OnboardingScreens.tsx
+function SplashScreen({ settings, onDone }) {
+	import_react.useEffect(() => {
+		const timer = window.setTimeout(onDone, 1500);
+		return () => window.clearTimeout(timer);
+	}, [onDone]);
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "min-h-screen w-full flex flex-col items-center justify-center bg-[#071426] px-6 text-[#F4F4F6] relative overflow-hidden",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-[radial-gradient(circle_at_30%_22%,rgba(26,86,153,0.38),transparent_48%),radial-gradient(circle_at_75%_80%,rgba(79,148,220,0.22),transparent_52%)]" }),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 flex flex-col items-center text-center animate-scale-in",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mb-6 rounded-3xl bg-[#0D2B52]/90 p-4 border border-[#1565C0]/45 blue-card-glow",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 64 })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+						className: "font-display text-3xl sm:text-4xl font-bold tracking-tight text-white",
+						children: settings.appName
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "mt-2 max-w-xs text-sm sm:text-base text-[#42A5F5]",
+						children: settings.tagline
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mt-10 h-1 w-36 overflow-hidden rounded-full bg-white/10",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-full w-2/3 animate-pulse rounded-full bg-[#1565C0]" })
+					})
+				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+				className: "absolute bottom-8 text-xs tracking-wide text-slate-500",
+				children: ["Exclusively for B.Sc. Nursing Students · Founded by ", settings.founder]
+			})
+		]
+	});
+}
+function WelcomeScreen({ settings, onNavigate, onExploreGuest }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col relative overflow-hidden",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(26,86,153,0.18),transparent_68%)] dark:opacity-100 opacity-55" }),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
+				className: "relative z-10 w-full max-w-6xl mx-auto flex items-center justify-between gap-8 px-6 py-5",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2.5 shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 32 }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "font-display text-lg font-bold tracking-tight text-[#0D2B52] dark:text-[#F4F4F6] whitespace-nowrap",
+						children: settings.appName
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					onClick: () => onNavigate("admin-login"),
+					className: "text-sm font-medium text-slate-600 hover:text-[#1565C0] dark:text-slate-400 dark:hover:text-[#42A5F5] transition-colors whitespace-nowrap shrink-0 min-h-[44px] px-2",
+					children: "Admin Portal"
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("main", {
+				className: "relative z-10 flex-1 w-full max-w-6xl mx-auto px-5 sm:px-6 pb-12 pt-6 lg:pt-12 flex flex-col gap-8",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+						className: "text-center animate-fade-up pt-2 sm:pt-4",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+							className: "font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0D2B52] dark:text-white leading-[1.08] uppercase",
+							children: "WELCOME ASPIRANT"
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+						className: "w-full max-w-2xl mx-auto animate-fade-up",
+						children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							onClick: onExploreGuest,
+							className: "group w-full rounded-3xl bg-gradient-to-r from-[#5E242D] via-[#762F3A] to-[#8C3B47] px-6 py-5 sm:px-8 sm:py-6 flex items-center justify-between gap-4 text-left text-white border border-[#9E4956]/60 shadow-[0_14px_34px_-10px_rgba(118,47,58,0.55),0_0_24px_-6px_rgba(118,47,58,0.42)] hover:shadow-[0_18px_40px_-8px_rgba(118,47,58,0.68),0_0_32px_-4px_rgba(140,59,71,0.52)] hover:-translate-y-0.5 active:scale-[0.985] transition-all duration-200 cursor-pointer",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-4 min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(BookOpen, { className: "w-6 h-6 sm:w-7 sm:h-7 text-white" })
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "font-display text-2xl sm:text-3xl font-bold tracking-tight text-white",
+									children: "Study Material"
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white text-[#762F3A] flex items-center justify-center shrink-0 shadow-sm group-hover:translate-x-1 transition-transform",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-5 h-5" })
+							})]
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch mt-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "lg:col-span-6 flex flex-col justify-center items-center lg:items-start animate-fade-up",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "w-full max-w-md lg:max-w-none flex flex-col sm:flex-row gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									onClick: () => onNavigate("register"),
+									className: "min-h-[48px] px-6 py-3 rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all whitespace-nowrap flex-1 sm:flex-initial",
+									children: ["Create Student Account", /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4" })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									onClick: () => onNavigate("login"),
+									className: "min-h-[48px] px-6 py-3 rounded-2xl border border-blue-200 dark:border-[#1E3A5F] bg-white dark:bg-[#0D1F38] text-[#0D2B52] dark:text-[#F4F4F6] hover:border-[#1565C0]/60 font-semibold text-sm transition-colors whitespace-nowrap flex-1 sm:flex-initial",
+									children: "Student Login"
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "w-full mt-8 pt-6 border-t border-[#D6E6F9] dark:border-[#1E3A5F] grid grid-cols-3 gap-4 text-center lg:text-left",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
+										children: "8"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500",
+										children: "Semesters"
+									})] }),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white tabular-nums",
+										children: "100%"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500",
+										children: "Offline Ready"
+									})] }),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "font-display text-xl font-bold text-[#0D2B52] dark:text-white",
+										children: "INC"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500",
+										children: "Aligned Structure"
+									})] })
+								]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "lg:col-span-6 flex items-stretch",
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative w-full min-h-[260px] sm:min-h-[300px] lg:min-h-[340px] rounded-3xl overflow-hidden bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] blue-card-glow",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(SafeImage, {
+										src: "/src/assets/images/hero_nursing_study_1797686563247.jpg",
+										alt: "B.Sc. Nursing textbooks, stethoscope, and neat study notes on a bright desk",
+										fallbackTitle: "Study With Prince — Nursing Study Hub",
+										className: "w-full h-full object-cover"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-0 bg-gradient-to-t from-[#071426] via-[#0D2B52]/40 to-transparent" }),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "absolute bottom-0 inset-x-0 p-6 flex items-end justify-between gap-4 text-white",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+											className: "text-xs font-medium text-[#42A5F5]",
+											children: [
+												"Curated by ",
+												settings.founder,
+												" · B.Sc. Nursing Companion"
+											]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "mt-1 font-display text-lg font-semibold leading-snug",
+											children: "Notes, VVI Answers, Quizzes & Anatomy Diagrams in one calm workspace."
+										})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											onClick: onExploreGuest,
+											"aria-label": "Open study workspace",
+											className: "w-11 h-11 rounded-full bg-white text-[#0D2B52] flex items-center justify-center shrink-0 hover:scale-105 transition-transform",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-5 h-5" })
+										})]
+									})
+								]
+							})
+						})]
+					})
+				]
+			})
+		]
+	});
+}
+function RegisterScreen({ semesters, onSuccess, onNavigate }) {
+	const [fullName, setFullName] = import_react.useState("");
+	const [mobile, setMobile] = import_react.useState("");
+	const [college, setCollege] = import_react.useState("");
+	const [semesterId, setSemesterId] = import_react.useState(1);
+	const [password, setPassword] = import_react.useState("");
+	const [showPass, setShowPass] = import_react.useState(false);
+	const [photoUrl, setPhotoUrl] = import_react.useState("");
+	const [consent, setConsent] = import_react.useState(false);
+	const [error, setError] = import_react.useState("");
+	const [loading, setLoading] = import_react.useState(false);
+	const handlePhoto = (e) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		if (file.size > 22e4) {
+			setError("Please pick a profile photo smaller than 220 KB.");
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => {
+			if (typeof reader.result === "string") {
+				setPhotoUrl(reader.result);
+				setError("");
+			}
+		};
+		reader.readAsDataURL(file);
+	};
+	const handleSubmit = async (e) => {
+		e.preventDefault();
+		setError("");
+		setLoading(true);
+		try {
+			const res = await apiFetch("/api/auth/register", {
+				method: "POST",
+				body: JSON.stringify({
+					fullName,
+					mobile,
+					college,
+					semesterId,
+					password,
+					photoUrl,
+					consentAccepted: consent
+				})
+			});
+			setStudentToken(res.token);
+			onSuccess(res.student);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Registration failed.");
+		} finally {
+			setLoading(false);
+		}
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full max-w-2xl mx-auto px-5 py-6",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+				onClick: () => onNavigate("welcome"),
+				className: "inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-[#42A5F5] min-h-[44px]",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "w-4 h-4" }), "Back"]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "mt-2 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-6 sm:p-8 animate-fade-up",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-3 mb-6",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 40 }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+							className: "font-display text-2xl font-bold text-[#0D2B52] dark:text-white",
+							children: "Student Registration"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-sm text-slate-500 dark:text-slate-400",
+							children: "Minimal details needed to sync your study profile and bookmarks."
+						})] })]
+					}),
+					error && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mb-5 rounded-xl border border-[#1565C0]/50 bg-[#1565C0]/15 px-4 py-3 text-sm text-[#1565C0] dark:text-[#F2C3CB]",
+						children: error
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+						onSubmit: handleSubmit,
+						className: "space-y-4",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-4 pb-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "w-16 h-16 rounded-2xl overflow-hidden bg-[#0D2B52] border border-[#1565C0]/40 flex items-center justify-center shrink-0 text-[#42A5F5] font-display text-xl font-bold",
+									children: photoUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+										src: photoUrl,
+										alt: "Profile preview",
+										className: "w-full h-full object-cover"
+									}) : (fullName.trim()[0] || "S").toUpperCase()
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("label", {
+									className: "cursor-pointer inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-[#F4F8FE] dark:bg-[#132B4C] text-xs font-medium text-[#0D2B52] dark:text-zinc-200 hover:border-[#1565C0]/60 transition-colors",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx(Upload, { className: "w-4 h-4 text-[#42A5F5]" }),
+										"Upload Photo (Optional)",
+										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+											type: "file",
+											accept: "image/png,image/jpeg,image/webp",
+											className: "hidden",
+											onChange: handlePhoto
+										})
+									]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
+									children: "Full Name *"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "text",
+									required: true,
+									value: fullName,
+									onChange: (e) => setFullName(e.target.value),
+									placeholder: "e.g., Priya Sharma",
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
+									children: "Mobile Number *"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "tel",
+									required: true,
+									value: mobile,
+									onChange: (e) => setMobile(e.target.value),
+									placeholder: "10-digit mobile number",
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0] tabular-nums"
+								})] })]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
+									children: "College Name (Optional)"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "text",
+									value: college,
+									onChange: (e) => setCollege(e.target.value),
+									placeholder: "Your Nursing College",
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
+									children: "Current Semester *"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("select", {
+									value: semesterId,
+									onChange: (e) => setSemesterId(Number(e.target.value)),
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]",
+									children: semesters.map((s) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										value: s.id,
+										children: s.name
+									}, s.id))
+								})] })]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+								className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
+								children: "Create Password * (min. 6 characters)"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: showPass ? "text" : "password",
+									required: true,
+									minLength: 6,
+									value: password,
+									onChange: (e) => setPassword(e.target.value),
+									placeholder: "Choose a secure password",
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setShowPass((v) => !v),
+									className: "absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500",
+									"aria-label": "Toggle password visibility",
+									children: showPass ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+								})]
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
+								className: "flex items-start gap-3 pt-2 cursor-pointer select-none",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "checkbox",
+									checked: consent,
+									onChange: (e) => setConsent(e.target.checked),
+									className: "mt-1 h-4 w-4 rounded border-zinc-500 accent-[#1565C0]"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "text-xs leading-relaxed text-slate-600 dark:text-slate-400",
+									children: [
+										"I agree to the",
+										" ",
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: () => onNavigate("privacy"),
+											className: "text-[#1565C0] dark:text-[#42A5F5] font-medium hover:underline",
+											children: "Privacy Policy & Terms"
+										}),
+										". My profile data is used strictly for learning progress, bookmarks, and membership verification, and I can delete my account anytime."
+									]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "submit",
+								disabled: loading,
+								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all mt-2",
+								children: loading ? "Creating Account…" : "Complete Registration"
+							})
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "mt-6 flex items-center justify-between text-sm text-slate-600 dark:text-slate-400",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Already registered?" }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							onClick: () => onNavigate("login"),
+							className: "font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline",
+							children: "Log in here"
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "mt-5 pt-4 border-t border-blue-100/80 dark:border-[#1E3A5F] flex items-center gap-2 text-xs text-slate-500",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "w-4 h-4 text-[#42A5F5] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Passwords are salted and hashed server-side using scrypt." })]
+					})
+				]
+			})]
+		})
+	});
+}
+function LoginScreen({ onSuccess, onNavigate }) {
+	const [mobile, setMobile] = import_react.useState("");
+	const [password, setPassword] = import_react.useState("");
+	const [error, setError] = import_react.useState("");
+	const [loading, setLoading] = import_react.useState(false);
+	const handleSubmit = async (e) => {
+		e.preventDefault();
+		setError("");
+		setLoading(true);
+		try {
+			const res = await apiFetch("/api/auth/login", {
+				method: "POST",
+				body: JSON.stringify({
+					mobile,
+					password
+				})
+			});
+			setStudentToken(res.token);
+			onSuccess(res.student);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Login failed.");
+		} finally {
+			setLoading(false);
+		}
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "min-h-screen bg-[#F4F8FE] dark:bg-[#071426] flex flex-col",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full max-w-md mx-auto px-5 py-8",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+				onClick: () => onNavigate("welcome"),
+				className: "inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-[#42A5F5] min-h-[44px]",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "w-4 h-4" }), "Back"]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "mt-2 rounded-3xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-6 sm:p-8 animate-fade-up",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-3 mb-6",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(BrandEmblem, { size: 40 }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+							className: "font-display text-2xl font-bold text-[#0D2B52] dark:text-white",
+							children: "Welcome Back"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-sm text-slate-500 dark:text-slate-400",
+							children: "Sign in to continue studying."
+						})] })]
+					}),
+					error && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mb-4 rounded-xl border border-[#1565C0]/50 bg-[#1565C0]/15 px-4 py-3 text-sm text-[#1565C0] dark:text-[#F2C3CB]",
+						children: error
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+						onSubmit: handleSubmit,
+						className: "space-y-4",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+								className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
+								children: "Mobile Number"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "tel",
+								required: true,
+								value: mobile,
+								onChange: (e) => setMobile(e.target.value),
+								placeholder: "Registered mobile number",
+								className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0] tabular-nums"
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+								className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
+								children: "Password"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "password",
+								required: true,
+								value: password,
+								onChange: (e) => setPassword(e.target.value),
+								placeholder: "Your password",
+								className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "submit",
+								disabled: loading,
+								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all",
+								children: loading ? "Signing In…" : "Sign In"
+							})
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "mt-6 flex items-center justify-between text-sm text-slate-600 dark:text-slate-400",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "New student?" }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							onClick: () => onNavigate("register"),
+							className: "font-semibold text-[#1565C0] dark:text-[#42A5F5] hover:underline",
+							children: "Create Account"
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "mt-4 pt-4 border-t border-blue-100/80 dark:border-[#1E3A5F] flex items-center justify-between text-xs text-slate-500",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-3.5 h-3.5 text-[#42A5F5]" }), "Secure session token"]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							onClick: () => onNavigate("admin-login"),
+							className: "font-medium hover:text-[#42A5F5]",
+							children: "Admin Login"
+						})]
+					})
+				]
+			})]
 		})
 	});
 }
@@ -66673,6 +67324,10 @@ function App() {
 						onToast: showToast,
 						onBack: () => navigate("home"),
 						initialTab: "models"
+					}),
+					screen === "image-studio" && /* @__PURE__ */ import_jsx_runtime.jsx(ImageStudioScreen, {
+						onBack: () => navigate("home"),
+						onToast: showToast
 					}),
 					screen === "mind-maps" && /* @__PURE__ */ import_jsx_runtime.jsx(MindMapsScreen, {
 						mindMaps,

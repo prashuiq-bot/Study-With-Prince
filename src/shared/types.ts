@@ -23,6 +23,7 @@ export type AppScreen =
   | 'mind-maps'
   | 'diagrams'
   | 'anatomy-3d'
+  | 'image-studio'
   | 'flashcards'
   | 'doubts'
   | 'notifications'
