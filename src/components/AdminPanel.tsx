@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import {
   ChevronLeft,
   Download,
+  Eye,
+  EyeOff,
+  Loader2,
   LogOut,
   Plus,
   RefreshCw,
@@ -74,13 +77,18 @@ export function AdminLoginScreen({
   const [status, setStatus] = useState<{ needsSetup: boolean; envConfigured: boolean } | null>(null);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     apiFetch<{ needsSetup: boolean; envConfigured: boolean }>('/api/admin/status')
       .then(setStatus)
-      .catch(() => setStatus({ needsSetup: false, envConfigured: false }));
+      .catch((err) => {
+        setStatus({ needsSetup: false, envConfigured: false });
+        setError(err instanceof Error ? err.message : 'Unable to reach the server right now.');
+      });
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -130,7 +138,7 @@ export function AdminLoginScreen({
           </div>
 
           {error && (
-            <div className="rounded-xl bg-red-50 dark:bg-red-950/40 px-4 py-2.5 text-xs text-red-700 dark:text-red-300">
+            <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-4 py-2.5 text-xs text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
@@ -140,48 +148,75 @@ export function AdminLoginScreen({
               <label className="block text-xs font-medium text-slate-600 dark:text-blue-100/90 mb-1.5">
                 {status?.needsSetup ? 'New Strong Admin Password' : 'Administrator Password'}
               </label>
-              <input
-                type="password"
-                required
-                minLength={status?.needsSetup ? 8 : 1}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter strong password"
-                className="w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] px-3.5 text-sm"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={status?.needsSetup ? 8 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                  autoComplete="current-password"
+                  className="w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:text-[#1565C0] dark:hover:text-[#42A5F5] transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
             {status?.needsSetup && (
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-blue-100/90 mb-1.5">
                   Confirm Admin Password
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  className="w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] px-3.5 text-sm"
-                />
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    autoComplete="new-password"
+                    className="w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:text-[#1565C0] dark:hover:text-[#42A5F5] transition-colors"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             )}
             <button
               type="submit"
               disabled={loading || !status}
-              className="w-full min-h-[46px] rounded-xl bg-[#0D2B52] hover:bg-[#1565C0] text-white text-sm font-semibold disabled:opacity-60 transition-colors"
+              className="w-full min-h-[46px] rounded-xl bg-[#0D2B52] hover:bg-[#1565C0] text-white text-sm font-semibold disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2"
             >
-              {loading
-                ? 'Verifying…'
-                : status?.needsSetup
-                  ? 'Claim Admin Access & Enter'
-                  : 'Sign In to Admin Panel'}
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Verifying…
+                </>
+              ) : status?.needsSetup ? (
+                'Claim Admin Access & Enter'
+              ) : (
+                'Sign In to Admin Panel'
+              )}
             </button>
           </form>
 
           <div className="pt-3 border-t border-blue-100/80 dark:border-[#1E3A5F] flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck className="w-4 h-4 text-[#1565C0] shrink-0" />
-            <span>Credentials are never hardcoded or stored in local storage.</span>
+            <span>Password is verified securely on the server with salted scrypt hashing.</span>
           </div>
         </div>
       </div>
@@ -233,6 +268,14 @@ export function AdminPanel({
   const [plansDraft, setPlansDraft] = useState<AppSettings['premiumPlans']>([]);
   const [newSubjectName, setNewSubjectName] = useState('');
   const [newSubjectSem, setNewSubjectSem] = useState(1);
+
+  // Admin password change drafts
+  const [currAdminPass, setCurrAdminPass] = useState('');
+  const [newAdminPass, setNewAdminPass] = useState('');
+  const [confirmAdminPass, setConfirmAdminPass] = useState('');
+  const [showCurrPass, setShowCurrPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [savingAdminPass, setSavingAdminPass] = useState(false);
 
   // 3D Anatomy manager drafts
   const [anatModelId, setAnatModelId] = useState<string>(ANATOMY_MODELS[0].id);
@@ -1435,23 +1478,120 @@ export function AdminPanel({
               </button>
             </form>
 
-            <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 space-y-4">
-              <h2 className="font-display text-base font-bold">Database Backup & Restore</h2>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Export all syllabus content, notes, VVI questions, PYQs, quizzes, and settings as a portable JSON snapshot.
-              </p>
-              <button
-                onClick={() => void handleExportBackup()}
-                className="w-full min-h-[44px] rounded-xl bg-[#0D2B52] text-white text-xs font-semibold inline-flex items-center justify-center gap-2"
+            <div className="lg:col-span-5 space-y-5">
+              <div className="rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 space-y-4">
+                <h2 className="font-display text-base font-bold">Database Backup & Restore</h2>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Export all syllabus content, notes, VVI questions, PYQs, quizzes, and settings as a portable JSON snapshot.
+                </p>
+                <button
+                  onClick={() => void handleExportBackup()}
+                  className="w-full min-h-[44px] rounded-xl bg-[#0D2B52] text-white text-xs font-semibold inline-flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Export JSON Backup
+                </button>
+                <label className="w-full cursor-pointer min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] text-xs font-semibold inline-flex items-center justify-center gap-2">
+                  <Upload className="w-4 h-4" />
+                  Restore From Backup JSON
+                  <input type="file" accept="application/json" className="hidden" onChange={handleRestoreFile} />
+                </label>
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (newAdminPass !== confirmAdminPass) {
+                    onToast('New passwords do not match.');
+                    return;
+                  }
+                  setSavingAdminPass(true);
+                  try {
+                    await apiFetch('/api/admin/change-password', {
+                      method: 'POST',
+                      auth: 'admin',
+                      body: JSON.stringify({ currentPassword: currAdminPass, newPassword: newAdminPass }),
+                    });
+                    setCurrAdminPass('');
+                    setNewAdminPass('');
+                    setConfirmAdminPass('');
+                    onToast('Admin password updated securely.');
+                  } catch (err) {
+                    onToast(err instanceof Error ? err.message : 'Unable to change admin password.');
+                  } finally {
+                    setSavingAdminPass(false);
+                  }
+                }}
+                className="rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 space-y-3"
               >
-                <Download className="w-4 h-4" />
-                Export JSON Backup
-              </button>
-              <label className="w-full cursor-pointer min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] text-xs font-semibold inline-flex items-center justify-center gap-2">
-                <Upload className="w-4 h-4" />
-                Restore From Backup JSON
-                <input type="file" accept="application/json" className="hidden" onChange={handleRestoreFile} />
-              </label>
+                <h2 className="font-display text-base font-bold">Change Admin Password</h2>
+                <div>
+                  <label className="block text-xs text-slate-500 mb-1">Current Password</label>
+                  <div className="relative">
+                    <input
+                      type={showCurrPass ? 'text' : 'password'}
+                      required
+                      value={currAdminPass}
+                      onChange={(e) => setCurrAdminPass(e.target.value)}
+                      className="w-full min-h-[42px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3 pr-10 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrPass((v) => !v)}
+                      aria-label={showCurrPass ? 'Hide current password' : 'Show current password'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] flex items-center justify-center text-slate-500 hover:text-[#1565C0]"
+                    >
+                      {showCurrPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-500 mb-1">New Password (min 8 chars)</label>
+                  <div className="relative">
+                    <input
+                      type={showNewPass ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      value={newAdminPass}
+                      onChange={(e) => setNewAdminPass(e.target.value)}
+                      className="w-full min-h-[42px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3 pr-10 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPass((v) => !v)}
+                      aria-label={showNewPass ? 'Hide new password' : 'Show new password'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] flex items-center justify-center text-slate-500 hover:text-[#1565C0]"
+                    >
+                      {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-500 mb-1">Confirm New Password</label>
+                  <input
+                    type={showNewPass ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={confirmAdminPass}
+                    onChange={(e) => setConfirmAdminPass(e.target.value)}
+                    className="w-full min-h-[42px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] px-3 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingAdminPass}
+                  className="w-full min-h-[44px] rounded-xl bg-[#1565C0] hover:bg-[#0D47A1] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2"
+                >
+                  {savingAdminPass ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Updating…
+                    </>
+                  ) : (
+                    'Update Admin Password'
+                  )}
+                </button>
+              </form>
             </div>
           </div>
         )}

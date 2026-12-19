@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
+  Loader2,
   ShieldCheck,
   Upload,
 } from 'lucide-react';
@@ -220,14 +221,23 @@ export function RegisterScreen({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const digits = mobile.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (!consent) {
+      setError('Please accept the privacy policy and terms to register.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiFetch<{ token: string; student: StudentProfile }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
-          fullName,
-          mobile,
-          college,
+          fullName: fullName.trim(),
+          mobile: digits,
+          college: college.trim(),
           semesterId,
           password,
           photoUrl,
@@ -237,7 +247,7 @@ export function RegisterScreen({
       setStudentToken(res.token);
       onSuccess(res.student);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed.');
+      setError(err instanceof Error ? err.message : 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -397,9 +407,16 @@ export function RegisterScreen({
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all mt-2"
+              className="w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all mt-2 inline-flex items-center justify-center gap-2"
             >
-              {loading ? 'Creating Account…' : 'Complete Registration'}
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Creating Account…
+                </>
+              ) : (
+                'Complete Registration'
+              )}
             </button>
           </form>
 
@@ -432,22 +449,28 @@ export function LoginScreen({
 }) {
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const digits = mobile.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setError('Please enter your valid 10-digit mobile number.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiFetch<{ token: string; student: StudentProfile }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ mobile, password }),
+        body: JSON.stringify({ mobile: digits, password }),
       });
       setStudentToken(res.token);
       onSuccess(res.student);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed.');
+      setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -478,7 +501,7 @@ export function LoginScreen({
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-[#1565C0]/50 bg-[#1565C0]/15 px-4 py-3 text-sm text-[#1565C0] dark:text-[#F2C3CB]">
+            <div className="mb-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
@@ -502,22 +525,39 @@ export function LoginScreen({
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                 Password
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Your password"
-                className="w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
-              />
+              <div className="relative">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Your password"
+                  className="w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-[#1565C0] dark:hover:text-[#42A5F5]"
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                >
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all"
+              className="w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all inline-flex items-center justify-center gap-2"
             >
-              {loading ? 'Signing In…' : 'Sign In'}
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Signing In…
+                </>
+              ) : (
+                'Sign In'
+              )}
             </button>
           </form>
 

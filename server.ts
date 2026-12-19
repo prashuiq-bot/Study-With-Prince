@@ -106,6 +106,15 @@ function createInitialStore(): DataStore {
   };
 }
 
+function saveStoreSync(data: DataStore): void {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  const tempPath = `${STORE_PATH}.${process.pid}.boot.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(data), 'utf8');
+  fs.renameSync(tempPath, STORE_PATH);
+}
+
 function loadStore(): DataStore {
   try {
     if (!fs.existsSync(DATA_DIR)) {
@@ -125,7 +134,7 @@ function loadStore(): DataStore {
           ...merged.settings,
           premiumPlans: structuredClone(DEFAULT_SETTINGS.premiumPlans),
         };
-        saveStore(merged);
+        saveStoreSync(merged);
       }
       return merged;
     }
@@ -133,20 +142,129 @@ function loadStore(): DataStore {
     console.error('Could not load existing datastore, initializing fresh store:', err);
   }
   const fresh = createInitialStore();
-  saveStore(fresh);
+  saveStoreSync(fresh);
   return fresh;
 }
 
-function saveStore(data: DataStore): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+const store: DataStore = loadStore();
+
+// ---------- O(1) In-Memory Lookup Indexes (for 500+ concurrent users) ----------
+
+const studentsById = new Map<string, StoredStudent>();
+const studentsByMobile = new Map<string, StoredStudent>();
+const transactionsByOrderId = new Map<string, PaymentTransaction>();
+const notesById = new Map<string, StudyNote>();
+const quizzesById = new Map<string, QuizSet>();
+const pendingRegistrations = new Set<string>();
+
+function rebuildIndexes(): void {
+  studentsById.clear();
+  studentsByMobile.clear();
+  for (const s of store.students) {
+    studentsById.set(s.id, s);
+    studentsByMobile.set(s.mobile, s);
   }
-  const tempPath = `${STORE_PATH}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tempPath, STORE_PATH);
+  transactionsByOrderId.clear();
+  for (const t of store.transactions) {
+    transactionsByOrderId.set(t.orderId, t);
+  }
+  notesById.clear();
+  for (const n of store.notes) {
+    notesById.set(n.id, n);
+  }
+  quizzesById.clear();
+  for (const q of store.quizzes) {
+    quizzesById.set(q.id, q);
+  }
 }
 
-const store: DataStore = loadStore();
+rebuildIndexes();
+
+// ---------- Cached Public Bootstrap Payload & ETag ----------
+
+let contentVersion = 1;
+let cachedPublicBootstrap: { version: number; json: string; etag: string } | null = null;
+
+function invalidateBootstrapCache(): void {
+  contentVersion += 1;
+  cachedPublicBootstrap = null;
+}
+
+// ---------- Coalesced, Serialized Async Atomic Persistence ----------
+
+let saveDirty = false;
+let saveTimer: NodeJS.Timeout | null = null;
+let saveMaxWaitTimer: NodeJS.Timeout | null = null;
+let saveInFlight: Promise<void> | null = null;
+let writeSeq = 0;
+
+async function performAsyncWrite(): Promise<void> {
+  if (!saveDirty) return;
+  saveDirty = false;
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (saveMaxWaitTimer) {
+    clearTimeout(saveMaxWaitTimer);
+    saveMaxWaitTimer = null;
+  }
+  try {
+    await fs.promises.mkdir(DATA_DIR, { recursive: true });
+    const tempPath = `${STORE_PATH}.${process.pid}.${++writeSeq}.tmp`;
+    const serialized = JSON.stringify(store);
+    await fs.promises.writeFile(tempPath, serialized, 'utf8');
+    await fs.promises.rename(tempPath, STORE_PATH);
+  } catch (err) {
+    // Re-mark dirty so the next scheduled flush retries cleanly
+    saveDirty = true;
+    console.error('Async datastore flush failed:', err);
+  }
+}
+
+function triggerFlush(): void {
+  if (saveInFlight) return;
+  saveInFlight = (async () => {
+    while (saveDirty) {
+      await performAsyncWrite();
+    }
+  })().finally(() => {
+    saveInFlight = null;
+    if (saveDirty) triggerFlush();
+  });
+}
+
+function saveStore(_data?: DataStore): void {
+  saveDirty = true;
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    triggerFlush();
+  }, 80);
+  if (!saveMaxWaitTimer) {
+    saveMaxWaitTimer = setTimeout(() => {
+      saveMaxWaitTimer = null;
+      triggerFlush();
+    }, 500);
+  }
+}
+
+async function flushStoreNow(): Promise<void> {
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (saveMaxWaitTimer) {
+    clearTimeout(saveMaxWaitTimer);
+    saveMaxWaitTimer = null;
+  }
+  while (saveInFlight) {
+    await saveInFlight;
+  }
+  if (saveDirty) {
+    await performAsyncWrite();
+  }
+}
 
 function logActivity(actor: string, action: string, target: string): void {
   store.activityLogs.unshift({
@@ -161,22 +279,51 @@ function logActivity(actor: string, action: string, target: string): void {
   }
 }
 
-// ---------- Password Hashing & Timing-Safe Verification ----------
+// ---------- Non-Blocking Pooled Scrypt Password Hashing ----------
 
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
+const MAX_CONCURRENT_SCRYPT = 16;
+let activeScryptOps = 0;
+const scryptWaitQueue: Array<() => void> = [];
+
+function runScryptAsync(password: string, salt: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const startTask = () => {
+      activeScryptOps += 1;
+      crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, derivedKey) => {
+        activeScryptOps -= 1;
+        const next = scryptWaitQueue.shift();
+        if (next) next();
+        if (err) reject(err);
+        else resolve(derivedKey);
+      });
+    };
+    if (activeScryptOps < MAX_CONCURRENT_SCRYPT) {
+      startTask();
+    } else {
+      scryptWaitQueue.push(startTask);
+    }
+  });
 }
 
-function verifyPassword(password: string, storedHash: string): boolean {
+async function hashPasswordAsync(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = await runScryptAsync(password, salt);
+  return `${salt}:${derived.toString('hex')}`;
+}
+
+async function verifyPasswordAsync(password: string, storedHash: string): Promise<boolean> {
   const parts = storedHash.split(':');
   if (parts.length !== 2) return false;
   const [salt, keyHex] = parts;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const keyBuf = Buffer.from(keyHex, 'hex');
-  if (derived.length !== keyBuf.length) return false;
-  return crypto.timingSafeEqual(derived, keyBuf);
+  if (!salt || !keyHex) return false;
+  try {
+    const derived = await runScryptAsync(password, salt);
+    const keyBuf = Buffer.from(keyHex, 'hex');
+    if (derived.length !== keyBuf.length) return false;
+    return crypto.timingSafeEqual(derived, keyBuf);
+  } catch {
+    return false;
+  }
 }
 
 function safeEqualString(a: string, b: string): boolean {
@@ -258,24 +405,102 @@ function sanitizeText(input: unknown, maxLen: number): string {
   return input.trim().slice(0, maxLen);
 }
 
-// ---------- In-Memory Auth Rate Limiter ----------
+// ---------- CGNAT-Safe In-Memory Rate Limiters with Auto Cleanup ----------
 
-const rateBucket = new Map<string, { count: number; resetAt: number }>();
+interface RateBucket {
+  count: number;
+  resetAt: number;
+}
+
+const rateBuckets = new Map<string, RateBucket>();
+
+function consumeRate(key: string, maxRequests: number, windowMs: number): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const bucket = rateBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (bucket.count >= maxRequests) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) };
+  }
+  bucket.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+// Periodically prune expired rate-limit entries to keep memory flat under high traffic
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, b] of rateBuckets) {
+    if (b.resetAt <= now) rateBuckets.delete(k);
+  }
+  for (const [ip, timestamps] of imageRateBuckets) {
+    const active = timestamps.filter((ts) => now - ts < 60_000);
+    if (active.length === 0) imageRateBuckets.delete(ip);
+    else imageRateBuckets.set(ip, active);
+  }
+}, 120_000).unref();
 
 function checkRateLimit(req: express.Request, res: express.Response, next: express.NextFunction): void {
   const ip = req.ip || 'local';
-  const now = Date.now();
-  const bucket = rateBucket.get(ip);
-  if (!bucket || bucket.resetAt < now) {
-    rateBucket.set(ip, { count: 1, resetAt: now + 60_000 });
-    next();
+  const result = consumeRate(`gen:${ip}`, 150, 60_000);
+  if (!result.allowed) {
+    res.setHeader('Retry-After', String(result.retryAfterSec));
+    res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
     return;
   }
-  if (bucket.count >= 25) {
-    res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
+  next();
+}
+
+function checkLoginRateLimit(req: express.Request, res: express.Response, next: express.NextFunction): void {
+  const ip = req.ip || 'local';
+  const mobile = sanitizeText(req.body?.mobile, 16).replace(/\D/g, '');
+  // Generous per-IP cap so campus Wi-Fi / mobile carrier NAT users aren't blocked together
+  const ipRes = consumeRate(`login-ip:${ip}`, 600, 60_000);
+  if (!ipRes.allowed) {
+    res.setHeader('Retry-After', String(ipRes.retryAfterSec));
+    res.status(429).json({ error: 'High login traffic from your network. Please wait a moment and retry.' });
     return;
   }
-  bucket.count += 1;
+  if (mobile) {
+    const acctRes = consumeRate(`login-acct:${ip}:${mobile}`, 15, 60_000);
+    if (!acctRes.allowed) {
+      res.setHeader('Retry-After', String(acctRes.retryAfterSec));
+      res.status(429).json({ error: 'Too many login attempts for this number. Please wait a minute.' });
+      return;
+    }
+  }
+  next();
+}
+
+function checkRegisterRateLimit(req: express.Request, res: express.Response, next: express.NextFunction): void {
+  const ip = req.ip || 'local';
+  const mobile = sanitizeText(req.body?.mobile, 16).replace(/\D/g, '');
+  const ipRes = consumeRate(`reg-ip:${ip}`, 500, 60_000);
+  if (!ipRes.allowed) {
+    res.setHeader('Retry-After', String(ipRes.retryAfterSec));
+    res.status(429).json({ error: 'High registration traffic from your network. Please wait a moment and retry.' });
+    return;
+  }
+  if (mobile) {
+    const acctRes = consumeRate(`reg-acct:${ip}:${mobile}`, 10, 60_000);
+    if (!acctRes.allowed) {
+      res.setHeader('Retry-After', String(acctRes.retryAfterSec));
+      res.status(429).json({ error: 'Too many attempts for this mobile number. Please wait a minute.' });
+      return;
+    }
+  }
+  next();
+}
+
+function checkAdminRateLimit(req: express.Request, res: express.Response, next: express.NextFunction): void {
+  const ip = req.ip || 'local';
+  const result = consumeRate(`admin:${ip}`, 20, 60_000);
+  if (!result.allowed) {
+    res.setHeader('Retry-After', String(result.retryAfterSec));
+    res.status(429).json({ error: 'Too many admin sign-in attempts. Please wait a minute and try again.' });
+    return;
+  }
   next();
 }
 
@@ -287,24 +512,41 @@ interface RawBodyRequest extends express.Request {
 
 const app = express();
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
 const allowedOrigins = new Set<string>([
   'https://localhost',
   'http://localhost',
   'capacitor://localhost',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
   ...(process.env.APP_URL ? [process.env.APP_URL.trim().replace(/\/+$/, '')] : []),
   ...(process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean)
     : []),
 ]);
 
+function isOriginAllowed(origin: string | undefined, req: express.Request): boolean {
+  if (!origin) return false;
+  const normalized = origin.replace(/\/+$/, '');
+  if (allowedOrigins.has(normalized)) return true;
+  // Also allow exact same-origin requests behind reverse proxies
+  const host = (req.headers['x-forwarded-host'] as string | undefined)?.split(',')[0]?.trim() || req.headers.host;
+  if (host) {
+    if (normalized === `https://${host}` || normalized === `http://${host}`) return true;
+  }
+  return false;
+}
+
 app.use('/api', (req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && allowedOrigins.has(origin)) {
+  if (origin && isOriginAllowed(origin, req)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type');
+    res.setHeader('Access-Control-Expose-Headers', 'ETag,Retry-After');
+    res.setHeader('Access-Control-Max-Age', '86400');
   }
   if (req.method === 'OPTIONS') {
     res.status(204).end();
@@ -366,50 +608,85 @@ function activateStudentPremium(
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, app: store.settings.appName });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    status: 'healthy',
+    app: store.settings.appName,
+    timestamp: new Date().toISOString(),
+  });
 });
 
-// Public bootstrap payload (gates premium body content server-side!)
+// Public bootstrap payload (gates premium body content server-side + ETag caching for high load)
 app.get('/api/bootstrap', (req, res) => {
   const caller = getCaller(req);
   let hasPremiumAccess = caller?.role === 'admin';
   if (caller?.role === 'student') {
-    const s = store.students.find((st) => st.id === caller.sub);
+    const s = studentsById.get(caller.sub);
     hasPremiumAccess = isStudentPremiumActive(s);
   }
 
-  const gatedNotes = store.notes.map((n) => {
-    if (n.isPremium && !hasPremiumAccess) {
-      return {
-        ...n,
-        body: 'Unlock Study With Prince Premium Membership to read this full handwritten/revision note and download it for offline study.',
-        attachmentUrl: undefined,
-      };
+  // Fast path: serve cached pre-serialized JSON for non-premium public visitors
+  if (!hasPremiumAccess && caller?.role !== 'admin') {
+    if (!cachedPublicBootstrap || cachedPublicBootstrap.version !== contentVersion) {
+      const gatedNotes = store.notes.map((n) =>
+        n.isPremium
+          ? {
+              ...n,
+              body: 'Unlock Study With Prince Premium Membership to read this full handwritten/revision note and download it for offline study.',
+              attachmentUrl: undefined,
+            }
+          : n
+      );
+      const gatedVvi = store.vviQuestions.map((q) =>
+        q.isPremium
+          ? {
+              ...q,
+              answer: 'This high-yield model answer is part of Premium Membership. Upgrade to view the full structured university answer.',
+              attachmentUrl: undefined,
+            }
+          : q
+      );
+      const json = JSON.stringify({
+        settings: store.settings,
+        semesters: store.semesters,
+        vviQuestions: gatedVvi,
+        pyqPapers: store.pyqPapers,
+        notes: gatedNotes,
+        quizzes: store.quizzes.filter((q) => q.isPublished),
+        flashcards: store.flashcards,
+        diagrams: store.diagrams,
+        mindMaps: store.mindMaps,
+        notifications: store.notifications,
+        anatomyOverrides: store.anatomyOverrides,
+        anatomyQuizQuestions: store.anatomyQuizQuestions,
+        razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+        razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
+      });
+      const etag = `"swp-v${contentVersion}-${crypto.createHash('sha1').update(json).digest('hex').slice(0, 12)}"`;
+      cachedPublicBootstrap = { version: contentVersion, json, etag };
     }
-    return n;
-  });
-
-  const gatedVvi = store.vviQuestions.map((q) => {
-    if (q.isPremium && !hasPremiumAccess) {
-      return {
-        ...q,
-        answer: 'This high-yield model answer is part of Premium Membership. Upgrade to view the full structured university answer.',
-        attachmentUrl: undefined,
-      };
+    res.setHeader('ETag', cachedPublicBootstrap.etag);
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+    if (req.headers['if-none-match'] === cachedPublicBootstrap.etag) {
+      res.status(304).end();
+      return;
     }
-    return q;
-  });
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.send(cachedPublicBootstrap.json);
+    return;
+  }
 
-  const publishedQuizzes = caller?.role === 'admin'
-    ? store.quizzes
-    : store.quizzes.filter((q) => q.isPublished);
+  const publishedQuizzes =
+    caller?.role === 'admin' ? store.quizzes : store.quizzes.filter((q) => q.isPublished);
 
+  res.setHeader('Cache-Control', 'private, max-age=10');
   res.json({
     settings: store.settings,
     semesters: store.semesters,
-    vviQuestions: gatedVvi,
+    vviQuestions: store.vviQuestions,
     pyqPapers: store.pyqPapers,
-    notes: gatedNotes,
+    notes: store.notes,
     quizzes: publishedQuizzes,
     flashcards: store.flashcards,
     diagrams: store.diagrams,
@@ -424,7 +701,7 @@ app.get('/api/bootstrap', (req, res) => {
 
 // Fetch single note with strict Premium / Admin entitlement check
 app.get('/api/notes/:id', (req, res) => {
-  const note = store.notes.find((n) => n.id === req.params.id);
+  const note = notesById.get(req.params.id);
   if (!note) {
     res.status(404).json({ error: 'Note not found.' });
     return;
@@ -432,7 +709,7 @@ app.get('/api/notes/:id', (req, res) => {
   const caller = getCaller(req);
   let allowed = !note.isPremium || caller?.role === 'admin';
   if (!allowed && caller?.role === 'student') {
-    const s = store.students.find((st) => st.id === caller.sub);
+    const s = studentsById.get(caller.sub);
     allowed = isStudentPremiumActive(s);
   }
   if (!allowed) {
@@ -444,7 +721,7 @@ app.get('/api/notes/:id', (req, res) => {
 
 // ---------- Student Authentication & Profile ----------
 
-app.post('/api/auth/register', checkRateLimit, (req, res) => {
+app.post('/api/auth/register', checkRegisterRateLimit, async (req, res) => {
   const fullName = sanitizeText(req.body?.fullName, 80);
   const mobile = sanitizeText(req.body?.mobile, 16).replace(/\D/g, '');
   const college = sanitizeText(req.body?.college, 120);
@@ -461,8 +738,8 @@ app.post('/api/auth/register', checkRateLimit, (req, res) => {
     res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
     return;
   }
-  if (password.length < 6) {
-    res.status(400).json({ error: 'Please choose a password of at least 6 characters.' });
+  if (password.length < 6 || password.length > 128) {
+    res.status(400).json({ error: 'Please choose a password between 6 and 128 characters.' });
     return;
   }
   if (!consentAccepted) {
@@ -473,59 +750,86 @@ app.post('/api/auth/register', checkRateLimit, (req, res) => {
     res.status(400).json({ error: 'Invalid profile photo format.' });
     return;
   }
-  if (store.students.some((s) => s.mobile === mobile)) {
+  if (studentsByMobile.has(mobile) || pendingRegistrations.has(mobile)) {
     res.status(409).json({ error: 'An account with this mobile number already exists. Please log in.' });
     return;
   }
 
-  const now = new Date().toISOString();
-  const student: StoredStudent = {
-    id: `stu-${crypto.randomUUID().slice(0, 10)}`,
-    fullName,
-    mobile,
-    college,
-    semesterId,
-    photoUrl: photoUrl || '/assets/aistudio/file_000000007a9c82119bc158238f511009_8b303d52.png',
-    passwordHash: hashPassword(password),
-    isPremium: false,
-    isBlocked: false,
-    consentAcceptedAt: now,
-    createdAt: now,
-    lastActiveAt: now,
-    streakDays: 1,
-    dailyGoalMinutes: 30,
-    minutesStudiedToday: 5,
-    notificationPrefs: {
-      newNotes: true,
-      newPyqs: true,
-      dailyQuiz: true,
-      announcements: true,
-    },
-    privacyPrefs: {
-      showCollegeOnDoubts: true,
-      saveSearchHistory: true,
-    },
-  };
+  // Guard against duplicate registrations during async scrypt hashing
+  pendingRegistrations.add(mobile);
+  try {
+    const passwordHash = await hashPasswordAsync(password);
+    if (studentsByMobile.has(mobile)) {
+      res.status(409).json({ error: 'An account with this mobile number already exists. Please log in.' });
+      return;
+    }
 
-  store.students.unshift(student);
-  logActivity(fullName, 'Registered', `Semester ${semesterId}`);
-  saveStore(store);
+    const now = new Date().toISOString();
+    const student: StoredStudent = {
+      id: `stu-${crypto.randomUUID().slice(0, 10)}`,
+      fullName,
+      mobile,
+      college,
+      semesterId,
+      photoUrl: photoUrl || '/assets/aistudio/file_000000007a9c82119bc158238f511009_8b303d52.png',
+      passwordHash,
+      isPremium: false,
+      isBlocked: false,
+      consentAcceptedAt: now,
+      createdAt: now,
+      lastActiveAt: now,
+      streakDays: 1,
+      dailyGoalMinutes: 30,
+      minutesStudiedToday: 5,
+      notificationPrefs: {
+        newNotes: true,
+        newPyqs: true,
+        dailyQuiz: true,
+        announcements: true,
+      },
+      privacyPrefs: {
+        showCollegeOnDoubts: true,
+        saveSearchHistory: true,
+      },
+    };
 
-  const token = signToken({
-    role: 'student',
-    sub: student.id,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
-  });
+    store.students.unshift(student);
+    studentsById.set(student.id, student);
+    studentsByMobile.set(student.mobile, student);
+    logActivity(fullName, 'Registered', `Semester ${semesterId}`);
+    saveStore(store);
 
-  res.status(201).json({ token, student: publicStudent(student) });
+    const token = signToken({
+      role: 'student',
+      sub: student.id,
+      exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    });
+
+    res.status(201).json({ token, student: publicStudent(student) });
+  } catch (err) {
+    console.error('Registration error:', err);
+    res.status(500).json({ error: 'Unable to complete registration right now. Please try again.' });
+  } finally {
+    pendingRegistrations.delete(mobile);
+  }
 });
 
-app.post('/api/auth/login', checkRateLimit, (req, res) => {
+app.post('/api/auth/login', checkLoginRateLimit, async (req, res) => {
   const mobile = sanitizeText(req.body?.mobile, 16).replace(/\D/g, '');
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-  const student = store.students.find((s) => s.mobile === mobile);
-  if (!student || !verifyPassword(password, student.passwordHash)) {
+  if (mobile.length < 10 || !password) {
+    res.status(400).json({ error: 'Please enter your registered mobile number and password.' });
+    return;
+  }
+
+  const student = studentsByMobile.get(mobile);
+  if (!student) {
+    res.status(401).json({ error: 'Invalid mobile number or password.' });
+    return;
+  }
+  const ok = await verifyPasswordAsync(password, student.passwordHash);
+  if (!ok) {
     res.status(401).json({ error: 'Invalid mobile number or password.' });
     return;
   }
@@ -552,7 +856,7 @@ app.get('/api/student/me', (req, res) => {
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
-  const student = store.students.find((s) => s.id === caller.sub);
+  const student = studentsById.get(caller.sub);
   if (!student) {
     res.status(404).json({ error: 'Student account not found.' });
     return;
@@ -573,7 +877,7 @@ app.put('/api/student/me', (req, res) => {
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
-  const student = store.students.find((s) => s.id === caller.sub);
+  const student = studentsById.get(caller.sub);
   if (!student || student.isBlocked) {
     res.status(403).json({ error: 'Unable to update profile.' });
     return;
@@ -628,6 +932,8 @@ app.delete('/api/student/me', (req, res) => {
     return;
   }
   const [removed] = store.students.splice(idx, 1);
+  studentsById.delete(removed.id);
+  studentsByMobile.delete(removed.mobile);
   store.doubts = store.doubts.filter((d) => d.studentId !== removed.id);
   store.quizAttempts = store.quizAttempts.filter((a) => a.studentId !== removed.id);
   logActivity(removed.fullName, 'Deleted Account', removed.mobile);
@@ -643,7 +949,7 @@ app.post('/api/quiz-attempts', (req, res) => {
     return;
   }
   const quizId = sanitizeText(req.body?.quizId, 80);
-  const quiz = store.quizzes.find((q) => q.id === quizId);
+  const quiz = quizzesById.get(quizId);
   if (!quiz) {
     res.status(404).json({ error: 'Quiz not found.' });
     return;
@@ -670,7 +976,7 @@ app.post('/api/quiz-attempts', (req, res) => {
     completedAt: new Date().toISOString(),
   };
   store.quizAttempts.unshift(attempt);
-  const student = store.students.find((s) => s.id === caller.sub);
+  const student = studentsById.get(caller.sub);
   if (student) {
     student.minutesStudiedToday += Math.max(2, Math.round(attempt.durationSeconds / 60));
     student.lastActiveAt = new Date().toISOString();
@@ -889,6 +1195,7 @@ app.post('/api/payments/create-order', checkRateLimit, async (req, res) => {
     createdAt: new Date().toISOString(),
   };
   store.transactions.unshift(tx);
+  transactionsByOrderId.set(tx.orderId, tx);
   saveStore(store);
 
   res.status(201).json({
@@ -914,7 +1221,8 @@ app.get('/api/payments/status/:orderId', checkRateLimit, async (req, res) => {
     return;
   }
   const orderId = sanitizeText(req.params.orderId, 120);
-  const tx = store.transactions.find((t) => t.orderId === orderId && t.studentId === caller.sub);
+  const rawTx = transactionsByOrderId.get(orderId);
+  const tx = rawTx && rawTx.studentId === caller.sub ? rawTx : undefined;
   if (!tx) {
     res.status(404).json({ error: 'Payment order not found.' });
     return;
@@ -985,7 +1293,8 @@ app.post('/api/payments/verify', checkRateLimit, async (req, res) => {
   const signature = sanitizeText(req.body?.signature, 256);
   const simulateFailure = Boolean(req.body?.simulateFailure);
 
-  const tx = store.transactions.find((t) => t.orderId === orderId && t.studentId === caller.sub);
+  const rawTx = transactionsByOrderId.get(orderId);
+  const tx = rawTx && rawTx.studentId === caller.sub ? rawTx : undefined;
   if (!tx) {
     res.status(404).json({ error: 'Payment order not found.' });
     return;
@@ -1154,7 +1463,7 @@ app.get('/api/admin/status', (_req, res) => {
   });
 });
 
-app.post('/api/admin/setup', checkRateLimit, (req, res) => {
+app.post('/api/admin/setup', checkAdminRateLimit, async (req, res) => {
   const envConfigured = Boolean(process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0);
   if (envConfigured || store.adminAuth?.passwordHash) {
     res.status(403).json({ error: 'Admin password is already configured.' });
@@ -1166,7 +1475,7 @@ app.post('/api/admin/setup', checkRateLimit, (req, res) => {
     return;
   }
   store.adminAuth = {
-    passwordHash: hashPassword(password),
+    passwordHash: await hashPasswordAsync(password),
     updatedAt: new Date().toISOString(),
   };
   logActivity('Admin', 'Claimed Admin Account', 'Owner password configured securely');
@@ -1180,15 +1489,19 @@ app.post('/api/admin/setup', checkRateLimit, (req, res) => {
   res.status(201).json({ token });
 });
 
-app.post('/api/admin/login', checkRateLimit, (req, res) => {
+app.post('/api/admin/login', checkAdminRateLimit, async (req, res) => {
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!password) {
+    res.status(400).json({ error: 'Please enter the administrator password.' });
+    return;
+  }
   const envPass = process.env.ADMIN_PASSWORD?.trim();
   let ok = false;
 
   if (envPass) {
     ok = safeEqualString(password, envPass);
   } else if (store.adminAuth?.passwordHash) {
-    ok = verifyPassword(password, store.adminAuth.passwordHash);
+    ok = await verifyPasswordAsync(password, store.adminAuth.passwordHash);
   } else {
     res.status(400).json({ error: 'First-run setup required. Create your Admin password first.' });
     return;
@@ -1218,7 +1531,7 @@ function requireAdmin(req: express.Request, res: express.Response, next: express
   next();
 }
 
-app.post('/api/admin/change-password', requireAdmin, (req, res) => {
+app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
   if (process.env.ADMIN_PASSWORD?.trim()) {
     res.status(400).json({
       error: 'ADMIN_PASSWORD is set via environment secrets. Update it in Settings → Secrets.',
@@ -1227,7 +1540,7 @@ app.post('/api/admin/change-password', requireAdmin, (req, res) => {
   }
   const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
   const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
-  if (!store.adminAuth || !verifyPassword(currentPassword, store.adminAuth.passwordHash)) {
+  if (!store.adminAuth || !(await verifyPasswordAsync(currentPassword, store.adminAuth.passwordHash))) {
     res.status(401).json({ error: 'Current password is incorrect.' });
     return;
   }
@@ -1236,7 +1549,7 @@ app.post('/api/admin/change-password', requireAdmin, (req, res) => {
     return;
   }
   store.adminAuth = {
-    passwordHash: hashPassword(newPassword),
+    passwordHash: await hashPasswordAsync(newPassword),
     updatedAt: new Date().toISOString(),
   };
   logActivity('Admin', 'Changed Password', 'Admin Account');
@@ -1363,6 +1676,8 @@ app.post('/api/admin/notes', requireAdmin, (req, res) => {
     updatedAt: new Date().toISOString().slice(0, 10),
   };
   store.notes.unshift(note);
+  notesById.set(note.id, note);
+  invalidateBootstrapCache();
   logActivity('Admin', note.isPremium ? 'Added Premium Note' : 'Added Free Note', note.title);
   saveStore(store);
   res.status(201).json({ note });
@@ -1375,6 +1690,8 @@ app.delete('/api/admin/notes/:id', requireAdmin, (req, res) => {
     return;
   }
   const [removed] = store.notes.splice(idx, 1);
+  notesById.delete(removed.id);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Deleted Note', removed.title);
   saveStore(store);
   res.json({ deleted: true });
@@ -1401,6 +1718,7 @@ app.post('/api/admin/vvi', requireAdmin, (req, res) => {
     updatedAt: new Date().toISOString().slice(0, 10),
   };
   store.vviQuestions.unshift(q);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Added VVI Question', q.title.slice(0, 60));
   saveStore(store);
   res.status(201).json({ question: q });
@@ -1413,6 +1731,7 @@ app.delete('/api/admin/vvi/:id', requireAdmin, (req, res) => {
     return;
   }
   const [removed] = store.vviQuestions.splice(idx, 1);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Deleted VVI Question', removed.title.slice(0, 60));
   saveStore(store);
   res.json({ deleted: true });
@@ -1441,6 +1760,7 @@ app.post('/api/admin/pyq', requireAdmin, (req, res) => {
     uploadedAt: new Date().toISOString().slice(0, 10),
   };
   store.pyqPapers.unshift(paper);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Uploaded PYQ Paper', paper.title);
   saveStore(store);
   res.status(201).json({ paper });
@@ -1453,6 +1773,7 @@ app.delete('/api/admin/pyq/:id', requireAdmin, (req, res) => {
     return;
   }
   const [removed] = store.pyqPapers.splice(idx, 1);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Deleted PYQ Paper', removed.title);
   saveStore(store);
   res.json({ deleted: true });
@@ -1489,19 +1810,22 @@ app.post('/api/admin/quizzes', requireAdmin, (req, res) => {
     })),
   };
   store.quizzes.unshift(quiz);
+  quizzesById.set(quiz.id, quiz);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Created Quiz', quiz.title);
   saveStore(store);
   res.status(201).json({ quiz });
 });
 
 app.patch('/api/admin/quizzes/:id', requireAdmin, (req, res) => {
-  const quiz = store.quizzes.find((q) => q.id === req.params.id);
+  const quiz = quizzesById.get(req.params.id);
   if (!quiz) {
     res.status(404).json({ error: 'Quiz not found.' });
     return;
   }
   if (typeof req.body?.isPublished === 'boolean') {
     quiz.isPublished = req.body.isPublished;
+    invalidateBootstrapCache();
     logActivity('Admin', quiz.isPublished ? 'Published Quiz' : 'Unpublished Quiz', quiz.title);
   }
   saveStore(store);
@@ -1515,6 +1839,8 @@ app.delete('/api/admin/quizzes/:id', requireAdmin, (req, res) => {
     return;
   }
   const [removed] = store.quizzes.splice(idx, 1);
+  quizzesById.delete(removed.id);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Deleted Quiz', removed.title);
   saveStore(store);
   res.json({ deleted: true });
@@ -1555,6 +1881,7 @@ app.post('/api/admin/notifications', requireAdmin, (req, res) => {
     isPinned: Boolean(req.body?.isPinned),
   };
   store.notifications.unshift(notif);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Sent Notification', notif.title);
   saveStore(store);
   res.status(201).json({ notification: notif });
@@ -1678,6 +2005,7 @@ app.put('/api/admin/plans', requireAdmin, (req, res) => {
     };
   });
   store.settings = { ...store.settings, premiumPlans: normalized };
+  invalidateBootstrapCache();
   logActivity('Admin', 'Updated Premium Plans', normalized.map((p) => `${p.name} ₹${p.priceInr}`).join(', '));
   saveStore(store);
   res.json({ premiumPlans: store.settings.premiumPlans });
@@ -1701,6 +2029,7 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
     homeSections: incoming.homeSections ? { ...store.settings.homeSections, ...incoming.homeSections } : store.settings.homeSections,
     premiumPlans: Array.isArray(incoming.premiumPlans) ? incoming.premiumPlans : store.settings.premiumPlans,
   };
+  invalidateBootstrapCache();
   logActivity('Admin', 'Updated App Settings', store.settings.appName);
   saveStore(store);
   res.json({ settings: store.settings });
@@ -1737,6 +2066,7 @@ app.post('/api/admin/semesters/:id/subjects', requireAdmin, (req, res) => {
     ],
   };
   sem.subjects.push(subject);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Added Subject', `${sem.name} — ${subject.name}`);
   saveStore(store);
   res.status(201).json({ semester: sem, subject });
@@ -1744,7 +2074,8 @@ app.post('/api/admin/semesters/:id/subjects', requireAdmin, (req, res) => {
 
 // Admin: Database Backup Export & Restore
 app.get('/api/admin/backup', requireAdmin, (_req, res) => {
-  const { adminAuth: _omit, ...exportable } = store;
+  const { adminAuth: _omit, students: _students, ...rest } = store;
+  const exportable = { ...rest, students: store.students.map(publicStudent) };
   logActivity('Admin', 'Exported Backup', 'JSON Snapshot');
   saveStore(store);
   res.json({ exportedAt: new Date().toISOString(), backup: exportable });
@@ -1765,6 +2096,8 @@ app.post('/api/admin/restore', requireAdmin, (req, res) => {
   if (Array.isArray(backup.notifications)) store.notifications = backup.notifications;
   if (Array.isArray(backup.anatomyOverrides)) store.anatomyOverrides = backup.anatomyOverrides;
   if (Array.isArray(backup.anatomyQuizQuestions)) store.anatomyQuizQuestions = backup.anatomyQuizQuestions;
+  rebuildIndexes();
+  invalidateBootstrapCache();
   logActivity('Admin', 'Restored Backup', 'Content synchronized from snapshot');
   saveStore(store);
   res.json({ restored: true });
@@ -1797,6 +2130,7 @@ app.put('/api/admin/anatomy/models/:modelId', requireAdmin, (req, res) => {
   } else {
     store.anatomyOverrides.push(override);
   }
+  invalidateBootstrapCache();
   logActivity('Admin', 'Updated 3D Model', modelId);
   saveStore(store);
   res.json({ override });
@@ -1805,6 +2139,7 @@ app.put('/api/admin/anatomy/models/:modelId', requireAdmin, (req, res) => {
 app.delete('/api/admin/anatomy/models/:modelId', requireAdmin, (req, res) => {
   const modelId = sanitizeText(req.params.modelId, 80);
   store.anatomyOverrides = (store.anatomyOverrides || []).filter((o) => o.modelId !== modelId);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Reset 3D Model Override', modelId);
   saveStore(store);
   res.json({ reset: true });
@@ -1837,6 +2172,7 @@ app.post('/api/admin/anatomy/quiz', requireAdmin, (req, res) => {
   };
   if (!Array.isArray(store.anatomyQuizQuestions)) store.anatomyQuizQuestions = [];
   store.anatomyQuizQuestions.push(q);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Added 3D Quiz Question', modelId);
   saveStore(store);
   res.status(201).json({ question: q });
@@ -1845,6 +2181,7 @@ app.post('/api/admin/anatomy/quiz', requireAdmin, (req, res) => {
 app.delete('/api/admin/anatomy/quiz/:id', requireAdmin, (req, res) => {
   const id = sanitizeText(req.params.id, 80);
   store.anatomyQuizQuestions = (store.anatomyQuizQuestions || []).filter((q) => q.id !== id);
+  invalidateBootstrapCache();
   logActivity('Admin', 'Deleted 3D Quiz Question', id);
   saveStore(store);
   res.json({ deleted: true });
@@ -2022,6 +2359,23 @@ app.post('/api/images/generate', async (req, res) => {
   });
 });
 
+// Global API error handler (prevents server crashes & avoids leaking internal stack traces)
+app.use('/api', (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const statusErr = err as { status?: number; type?: string };
+  if (statusErr?.type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'Invalid JSON request body.' });
+    return;
+  }
+  if (statusErr?.status === 413 || statusErr?.type === 'entity.too.large') {
+    res.status(413).json({ error: 'Request payload is too large.' });
+    return;
+  }
+  console.error('Unhandled API error:', err);
+  if (!res.headersSent) {
+    res.status(500).json({ error: 'Internal server error. Please try again.' });
+  }
+});
+
 // ---------- Serve Frontend via Vite (dev) or dist/ (production) ----------
 
 async function start(): Promise<void> {
@@ -2035,16 +2389,33 @@ async function start(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, { maxAge: '1h', etag: true }));
     app.use((_req, res) => {
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Study With Prince server running at http://localhost:${PORT}`);
   });
+
+  // Cloud Run / reverse-proxy keep-alive tuning to avoid intermittent 502 / reset errors
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+
+  const gracefulShutdown = async (signal: string) => {
+    console.log(`Received ${signal}, flushing datastore...`);
+    await flushStoreNow();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 3000).unref();
+  };
+  process.once('SIGTERM', () => void gracefulShutdown('SIGTERM'));
+  process.once('SIGINT', () => void gracefulShutdown('SIGINT'));
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
+});
 
 start().catch((err) => {
   console.error('Server failed to start:', err);

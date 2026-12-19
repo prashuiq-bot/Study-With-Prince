@@ -13255,27 +13255,64 @@ function setAdminToken(token) {
 function getAdminToken() {
 	return adminToken;
 }
-async function apiFetch(url, options = {}) {
-	const headers = new Headers(options.headers || {});
-	if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-	const authMode = options.auth || "auto";
-	const token = authMode === "admin" ? adminToken : authMode === "student" ? studentToken : adminToken || studentToken;
-	if (token) headers.set("Authorization", `Bearer ${token}`);
-	const res = await fetch(resolveApiUrl(url), {
-		...options,
-		headers
-	});
-	let payload = {};
+var REQUEST_TIMEOUT_MS = 15e3;
+function toFriendlyNetworkError(err) {
+	if (typeof navigator !== "undefined" && navigator.onLine === false) return /* @__PURE__ */ new Error("No internet connection. Please check your Wi-Fi or mobile data and try again.");
+	if (err instanceof Error) {
+		if (err.name === "AbortError") return /* @__PURE__ */ new Error("The server took too long to respond. Please check your network and try again.");
+		const lower = err.message.toLowerCase();
+		if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("network request failed") || lower.includes("load failed")) return /* @__PURE__ */ new Error("Unable to reach the Study With Prince server right now. Please check your internet connection or try again in a moment.");
+		return err;
+	}
+	return /* @__PURE__ */ new Error("Unable to connect to the server. Please try again.");
+}
+async function fetchWithTimeout(url, init, timeoutMs) {
+	const controller = new AbortController();
+	const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 	try {
-		payload = await res.json();
-	} catch {
-		payload = {};
+		return await fetch(url, {
+			...init,
+			signal: controller.signal
+		});
+	} finally {
+		window.clearTimeout(timer);
 	}
-	if (!res.ok) {
-		const errMsg = typeof payload.error === "string" ? payload.error : `Request failed (${res.status})`;
-		throw new Error(errMsg);
+}
+async function apiFetch(url, options = {}) {
+	const { auth = "auto", timeoutMs = REQUEST_TIMEOUT_MS, ...fetchInit } = options;
+	const headers = new Headers(fetchInit.headers || {});
+	if (fetchInit.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+	const token = auth === "admin" ? adminToken : auth === "student" ? studentToken : adminToken || studentToken;
+	if (token) headers.set("Authorization", `Bearer ${token}`);
+	const targetUrl = resolveApiUrl(url);
+	const maxAttempts = (fetchInit.method || "GET").toUpperCase() === "GET" ? 2 : 1;
+	let lastErr;
+	for (let attempt = 1; attempt <= maxAttempts; attempt++) try {
+		const res = await fetchWithTimeout(targetUrl, {
+			...fetchInit,
+			headers
+		}, timeoutMs);
+		let payload = {};
+		try {
+			payload = await res.json();
+		} catch {
+			payload = {};
+		}
+		if (!res.ok) {
+			const errMsg = typeof payload.error === "string" ? payload.error : res.status === 404 ? "Server endpoint unavailable right now. Please try again shortly." : res.status === 429 ? "Too many requests right now. Please wait a moment and try again." : res.status >= 500 ? "The server is temporarily busy. Please try again in a moment." : `Request failed (${res.status})`;
+			throw new Error(errMsg);
+		}
+		return payload;
+	} catch (err) {
+		lastErr = err;
+		const isNetworkFailure = err instanceof TypeError || err instanceof Error && err.name === "AbortError";
+		if (attempt < maxAttempts && isNetworkFailure) {
+			await new Promise((r) => window.setTimeout(r, 400));
+			continue;
+		}
+		throw toFriendlyNetworkError(err);
 	}
-	return payload;
+	throw toFriendlyNetworkError(lastErr);
 }
 // src/shared/anatomyData.ts
 var ANATOMY_LAYERS = [
@@ -14649,13 +14686,18 @@ function AdminLoginScreen({ onAuthenticated, onBack }) {
 	const [status, setStatus] = import_react.useState(null);
 	const [password, setPassword] = import_react.useState("");
 	const [confirmPassword, setConfirmPassword] = import_react.useState("");
+	const [showPassword, setShowPassword] = import_react.useState(false);
+	const [showConfirmPassword, setShowConfirmPassword] = import_react.useState(false);
 	const [error, setError] = import_react.useState("");
 	const [loading, setLoading] = import_react.useState(false);
 	import_react.useEffect(() => {
-		apiFetch("/api/admin/status").then(setStatus).catch(() => setStatus({
-			needsSetup: false,
-			envConfigured: false
-		}));
+		apiFetch("/api/admin/status").then(setStatus).catch((err) => {
+			setStatus({
+				needsSetup: false,
+				envConfigured: false
+			});
+			setError(err instanceof Error ? err.message : "Unable to reach the server right now.");
+		});
 	}, []);
 	const handleSubmit = async (e) => {
 		e.preventDefault();
@@ -14699,7 +14741,7 @@ function AdminLoginScreen({ onAuthenticated, onBack }) {
 						})] })]
 					}),
 					error && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "rounded-xl bg-red-50 dark:bg-red-950/40 px-4 py-2.5 text-xs text-red-700 dark:text-red-300",
+						className: "rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-4 py-2.5 text-xs text-red-700 dark:text-red-300",
 						children: error
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
@@ -14709,38 +14751,58 @@ function AdminLoginScreen({ onAuthenticated, onBack }) {
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "block text-xs font-medium text-slate-600 dark:text-blue-100/90 mb-1.5",
 								children: status?.needsSetup ? "New Strong Admin Password" : "Administrator Password"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-								type: "password",
-								required: true,
-								minLength: status?.needsSetup ? 8 : 1,
-								value: password,
-								onChange: (e) => setPassword(e.target.value),
-								placeholder: "Enter strong password",
-								className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] px-3.5 text-sm"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: showPassword ? "text" : "password",
+									required: true,
+									minLength: status?.needsSetup ? 8 : 1,
+									value: password,
+									onChange: (e) => setPassword(e.target.value),
+									placeholder: "Enter admin password",
+									autoComplete: "current-password",
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setShowPassword((prev) => !prev),
+									"aria-label": showPassword ? "Hide password" : "Show password",
+									className: "absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:text-[#1565C0] dark:hover:text-[#42A5F5] transition-colors",
+									children: showPassword ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+								})]
 							})] }),
 							status?.needsSetup && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "block text-xs font-medium text-slate-600 dark:text-blue-100/90 mb-1.5",
 								children: "Confirm Admin Password"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-								type: "password",
-								required: true,
-								minLength: 8,
-								value: confirmPassword,
-								onChange: (e) => setConfirmPassword(e.target.value),
-								placeholder: "Re-enter password",
-								className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] px-3.5 text-sm"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: showConfirmPassword ? "text" : "password",
+									required: true,
+									minLength: 8,
+									value: confirmPassword,
+									onChange: (e) => setConfirmPassword(e.target.value),
+									placeholder: "Re-enter password",
+									autoComplete: "new-password",
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setShowConfirmPassword((prev) => !prev),
+									"aria-label": showConfirmPassword ? "Hide confirm password" : "Show confirm password",
+									className: "absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:text-[#1565C0] dark:hover:text-[#42A5F5] transition-colors",
+									children: showConfirmPassword ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+								})]
 							})] }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "submit",
 								disabled: loading || !status,
-								className: "w-full min-h-[46px] rounded-xl bg-[#0D2B52] hover:bg-[#1565C0] text-white text-sm font-semibold disabled:opacity-60 transition-colors",
-								children: loading ? "Verifying…" : status?.needsSetup ? "Claim Admin Access & Enter" : "Sign In to Admin Panel"
+								className: "w-full min-h-[46px] rounded-xl bg-[#0D2B52] hover:bg-[#1565C0] text-white text-sm font-semibold disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2",
+								children: loading ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin" }), "Verifying…"] }) : status?.needsSetup ? "Claim Admin Access & Enter" : "Sign In to Admin Panel"
 							})
 						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "pt-3 border-t border-blue-100/80 dark:border-[#1E3A5F] flex items-center gap-2 text-xs text-slate-500",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "w-4 h-4 text-[#1565C0] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Credentials are never hardcoded or stored in local storage." })]
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "w-4 h-4 text-[#1565C0] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Password is verified securely on the server with salted scrypt hashing." })]
 					})
 				]
 			})]
@@ -14774,6 +14836,12 @@ function AdminPanel({ onExit, onDataChanged, onToast }) {
 	const [plansDraft, setPlansDraft] = import_react.useState([]);
 	const [newSubjectName, setNewSubjectName] = import_react.useState("");
 	const [newSubjectSem, setNewSubjectSem] = import_react.useState(1);
+	const [currAdminPass, setCurrAdminPass] = import_react.useState("");
+	const [newAdminPass, setNewAdminPass] = import_react.useState("");
+	const [confirmAdminPass, setConfirmAdminPass] = import_react.useState("");
+	const [showCurrPass, setShowCurrPass] = import_react.useState(false);
+	const [showNewPass, setShowNewPass] = import_react.useState(false);
+	const [savingAdminPass, setSavingAdminPass] = import_react.useState(false);
 	const [anatModelId, setAnatModelId] = import_react.useState(ANATOMY_MODELS[0].id);
 	const [anatGlbUrl, setAnatGlbUrl] = import_react.useState("");
 	const [anatPremium, setAnatPremium] = import_react.useState(false);
@@ -16183,35 +16251,128 @@ function AdminPanel({ onExit, onDataChanged, onToast }) {
 							})
 						]
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "lg:col-span-5 rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 space-y-4",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-								className: "font-display text-base font-bold",
-								children: "Database Backup & Restore"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-xs text-slate-500 leading-relaxed",
-								children: "Export all syllabus content, notes, VVI questions, PYQs, quizzes, and settings as a portable JSON snapshot."
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								onClick: () => void handleExportBackup(),
-								className: "w-full min-h-[44px] rounded-xl bg-[#0D2B52] text-white text-xs font-semibold inline-flex items-center justify-center gap-2",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-4 h-4" }), "Export JSON Backup"]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
-								className: "w-full cursor-pointer min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] text-xs font-semibold inline-flex items-center justify-center gap-2",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx(Upload, { className: "w-4 h-4" }),
-									"Restore From Backup JSON",
-									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-										type: "file",
-										accept: "application/json",
-										className: "hidden",
-										onChange: handleRestoreFile
-									})
-								]
-							})
-						]
+						className: "lg:col-span-5 space-y-5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 space-y-4",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+									className: "font-display text-base font-bold",
+									children: "Database Backup & Restore"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-xs text-slate-500 leading-relaxed",
+									children: "Export all syllabus content, notes, VVI questions, PYQs, quizzes, and settings as a portable JSON snapshot."
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									onClick: () => void handleExportBackup(),
+									className: "w-full min-h-[44px] rounded-xl bg-[#0D2B52] text-white text-xs font-semibold inline-flex items-center justify-center gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-4 h-4" }), "Export JSON Backup"]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
+									className: "w-full cursor-pointer min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] text-xs font-semibold inline-flex items-center justify-center gap-2",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx(Upload, { className: "w-4 h-4" }),
+										"Restore From Backup JSON",
+										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+											type: "file",
+											accept: "application/json",
+											className: "hidden",
+											onChange: handleRestoreFile
+										})
+									]
+								})
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+							onSubmit: async (e) => {
+								e.preventDefault();
+								if (newAdminPass !== confirmAdminPass) {
+									onToast("New passwords do not match.");
+									return;
+								}
+								setSavingAdminPass(true);
+								try {
+									await apiFetch("/api/admin/change-password", {
+										method: "POST",
+										auth: "admin",
+										body: JSON.stringify({
+											currentPassword: currAdminPass,
+											newPassword: newAdminPass
+										})
+									});
+									setCurrAdminPass("");
+									setNewAdminPass("");
+									setConfirmAdminPass("");
+									onToast("Admin password updated securely.");
+								} catch (err) {
+									onToast(err instanceof Error ? err.message : "Unable to change admin password.");
+								} finally {
+									setSavingAdminPass(false);
+								}
+							},
+							className: "rounded-2xl bg-white dark:bg-[#0D1F38] border border-[#D6E6F9] dark:border-[#1E3A5F] p-5 space-y-3",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+									className: "font-display text-base font-bold",
+									children: "Change Admin Password"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs text-slate-500 mb-1",
+									children: "Current Password"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "relative",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: showCurrPass ? "text" : "password",
+										required: true,
+										value: currAdminPass,
+										onChange: (e) => setCurrAdminPass(e.target.value),
+										className: "w-full min-h-[42px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3 pr-10 text-sm"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setShowCurrPass((v) => !v),
+										"aria-label": showCurrPass ? "Hide current password" : "Show current password",
+										className: "absolute right-1 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] flex items-center justify-center text-slate-500 hover:text-[#1565C0]",
+										children: showCurrPass ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+									})]
+								})] }),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs text-slate-500 mb-1",
+									children: "New Password (min 8 chars)"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "relative",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: showNewPass ? "text" : "password",
+										required: true,
+										minLength: 8,
+										value: newAdminPass,
+										onChange: (e) => setNewAdminPass(e.target.value),
+										className: "w-full min-h-[42px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] pl-3 pr-10 text-sm"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setShowNewPass((v) => !v),
+										"aria-label": showNewPass ? "Hide new password" : "Show new password",
+										className: "absolute right-1 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] flex items-center justify-center text-slate-500 hover:text-[#1565C0]",
+										children: showNewPass ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+									})]
+								})] }),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs text-slate-500 mb-1",
+									children: "Confirm New Password"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: showNewPass ? "text" : "password",
+									required: true,
+									minLength: 8,
+									value: confirmAdminPass,
+									onChange: (e) => setConfirmAdminPass(e.target.value),
+									className: "w-full min-h-[42px] rounded-xl border border-[#D6E6F9] dark:border-[#27466E] bg-white dark:bg-[#0A192D] px-3 text-sm"
+								})] }),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "submit",
+									disabled: savingAdminPass,
+									className: "w-full min-h-[44px] rounded-xl bg-[#1565C0] hover:bg-[#0D47A1] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2",
+									children: savingAdminPass ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin" }), "Updating…"] }) : "Update Admin Password"
+								})
+							]
+						})]
 					})]
 				})
 			]
@@ -63918,14 +64079,23 @@ function RegisterScreen({ semesters, onSuccess, onNavigate }) {
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setError("");
+		const digits = mobile.replace(/\D/g, "");
+		if (digits.length < 10) {
+			setError("Please enter a valid 10-digit mobile number.");
+			return;
+		}
+		if (!consent) {
+			setError("Please accept the privacy policy and terms to register.");
+			return;
+		}
 		setLoading(true);
 		try {
 			const res = await apiFetch("/api/auth/register", {
 				method: "POST",
 				body: JSON.stringify({
-					fullName,
-					mobile,
-					college,
+					fullName: fullName.trim(),
+					mobile: digits,
+					college: college.trim(),
 					semesterId,
 					password,
 					photoUrl,
@@ -63935,7 +64105,7 @@ function RegisterScreen({ semesters, onSuccess, onNavigate }) {
 			setStudentToken(res.token);
 			onSuccess(res.student);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Registration failed.");
+			setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
 		} finally {
 			setLoading(false);
 		}
@@ -64086,8 +64256,8 @@ function RegisterScreen({ semesters, onSuccess, onNavigate }) {
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "submit",
 								disabled: loading,
-								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all mt-2",
-								children: loading ? "Creating Account…" : "Complete Registration"
+								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all mt-2 inline-flex items-center justify-center gap-2",
+								children: loading ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin" }), "Creating Account…"] }) : "Complete Registration"
 							})
 						]
 					}),
@@ -64111,24 +64281,30 @@ function RegisterScreen({ semesters, onSuccess, onNavigate }) {
 function LoginScreen({ onSuccess, onNavigate }) {
 	const [mobile, setMobile] = import_react.useState("");
 	const [password, setPassword] = import_react.useState("");
+	const [showPass, setShowPass] = import_react.useState(false);
 	const [error, setError] = import_react.useState("");
 	const [loading, setLoading] = import_react.useState(false);
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setError("");
+		const digits = mobile.replace(/\D/g, "");
+		if (digits.length < 10) {
+			setError("Please enter your valid 10-digit mobile number.");
+			return;
+		}
 		setLoading(true);
 		try {
 			const res = await apiFetch("/api/auth/login", {
 				method: "POST",
 				body: JSON.stringify({
-					mobile,
+					mobile: digits,
 					password
 				})
 			});
 			setStudentToken(res.token);
 			onSuccess(res.student);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Login failed.");
+			setError(err instanceof Error ? err.message : "Login failed. Please try again.");
 		} finally {
 			setLoading(false);
 		}
@@ -64155,7 +64331,7 @@ function LoginScreen({ onSuccess, onNavigate }) {
 						})] })]
 					}),
 					error && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mb-4 rounded-xl border border-[#1565C0]/50 bg-[#1565C0]/15 px-4 py-3 text-sm text-[#1565C0] dark:text-[#F2C3CB]",
+						className: "mb-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300",
 						children: error
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
@@ -64176,19 +64352,28 @@ function LoginScreen({ onSuccess, onNavigate }) {
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5",
 								children: "Password"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-								type: "password",
-								required: true,
-								value: password,
-								onChange: (e) => setPassword(e.target.value),
-								placeholder: "Your password",
-								className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] px-3.5 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: showPass ? "text" : "password",
+									required: true,
+									value: password,
+									onChange: (e) => setPassword(e.target.value),
+									placeholder: "Your password",
+									className: "w-full min-h-[44px] rounded-xl border border-[#D6E6F9] dark:border-[#1E3A5F] bg-white dark:bg-[#0A192D] pl-3.5 pr-11 text-sm text-[#0D2B52] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setShowPass((v) => !v),
+									className: "absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-[#1565C0] dark:hover:text-[#42A5F5]",
+									"aria-label": showPass ? "Hide password" : "Show password",
+									children: showPass ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+								})]
 							})] }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "submit",
 								disabled: loading,
-								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all",
-								children: loading ? "Signing In…" : "Sign In"
+								className: "w-full min-h-[48px] rounded-2xl bg-[#1565C0] hover:bg-[#0D47A1] blue-active-glow disabled:opacity-60 text-white font-semibold text-sm transition-all inline-flex items-center justify-center gap-2",
+								children: loading ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin" }), "Signing In…"] }) : "Sign In"
 							})
 						]
 					}),
