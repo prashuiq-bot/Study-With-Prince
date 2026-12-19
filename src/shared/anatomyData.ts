@@ -1,0 +1,1193 @@
+// Complete 3D Human Anatomy, Nursing Procedures, Diagram Library & 3D Quiz Catalog
+
+export type AnatomyLayerId =
+  | 'skin'
+  | 'muscles'
+  | 'bones'
+  | 'vessels'
+  | 'nerves'
+  | 'organs';
+
+export interface AnatomyLayerDef {
+  id: AnatomyLayerId;
+  label: string;
+  color: string;
+}
+
+export const ANATOMY_LAYERS: AnatomyLayerDef[] = [
+  { id: 'skin', label: 'Skin', color: '#D4A58E' },
+  { id: 'muscles', label: 'Muscles', color: '#9E474C' },
+  { id: 'bones', label: 'Bones', color: '#DFD8C8' },
+  { id: 'vessels', label: 'Blood Vessels', color: '#B03A48' },
+  { id: 'nerves', label: 'Nerves', color: '#E3C26E' },
+  { id: 'organs', label: 'Internal Organs', color: '#1565C0' },
+];
+
+export type AnatomyBuilderKey =
+  | 'body-skeleton'
+  | 'body-muscular'
+  | 'brain'
+  | 'heart'
+  | 'lungs'
+  | 'respiratory'
+  | 'digestive'
+  | 'body-nervous'
+  | 'body-circulatory'
+  | 'urinary'
+  | 'reproductive'
+  | 'endocrine'
+  | 'lymphatic'
+  | 'integumentary'
+  | 'eye'
+  | 'ear'
+  | 'kidney'
+  | 'liver'
+  | 'stomach'
+  | 'spinal-cord';
+
+export interface AnatomyPartInfo {
+  id: string;
+  anatomicalName: string;
+  commonName: string;
+  layer: AnatomyLayerId;
+  location: string;
+  structure: string;
+  function: string;
+  relatedOrgans: string;
+  nursingPoints: string;
+  clinicalSignificance: string;
+  diseases: string;
+  examQuestions: string;
+}
+
+export interface AnatomyModelDef {
+  id: string;
+  number: number;
+  name: string;
+  shortName: string;
+  category: 'Full System' | 'Vital Organ' | 'Sensory & Neural' | 'Procedure Ref';
+  builderKey: AnatomyBuilderKey;
+  semesterId: number;
+  isPremium: boolean;
+  summary: string;
+  reference: string;
+  defaultLayers: AnatomyLayerId[];
+  glbUrl?: string; // Optional Admin-uploaded GLB/GLTF model asset URL
+  hasSpecialBloodFlow?: boolean;
+  hasHeartbeat?: boolean;
+  parts: AnatomyPartInfo[];
+}
+
+export const ANATOMY_MODELS: AnatomyModelDef[] = [
+  {
+    id: 'model-heart',
+    number: 4,
+    name: 'Human Heart',
+    shortName: 'Heart',
+    category: 'Vital Organ',
+    builderKey: 'heart',
+    semesterId: 1,
+    isPremium: false,
+    hasSpecialBloodFlow: true,
+    hasHeartbeat: true,
+    summary: 'Four-chambered muscular pump with valves, aorta, vena cava, pulmonary vessels, and animated blood flow.',
+    reference: 'INC Applied Anatomy — Cardiovascular System',
+    defaultLayers: ['organs', 'vessels'],
+    parts: [
+      {
+        id: 'heart-lv',
+        anatomicalName: 'Ventriculus sinister',
+        commonName: 'Left Ventricle',
+        layer: 'organs',
+        location: 'Inferior left posterior aspect of heart; forms cardiac apex.',
+        structure: 'Thickest myocardial wall (~12–15 mm), trabeculae carneae, two papillary muscles.',
+        function: 'Pumps oxygenated blood through the aortic valve into the systemic circulation.',
+        relatedOrgans: 'Left Atrium, Mitral Valve, Aortic Valve, Aorta',
+        nursingPoints: 'Auscultate apical pulse at 5th left intercostal space, midclavicular line for 1 full minute before Digoxin.',
+        clinicalSignificance: 'Left ventricular hypertrophy or failure leads to pulmonary edema, crackles, and dyspnea.',
+        diseases: 'Left-sided heart failure, Myocardial infarction, Hypertrophic cardiomyopathy.',
+        examQuestions: 'Why is the left ventricular wall three times thicker than the right ventricle? (5 marks)',
+      },
+      {
+        id: 'heart-rv',
+        anatomicalName: 'Ventriculus dexter',
+        commonName: 'Right Ventricle',
+        layer: 'organs',
+        location: 'Anterior surface of the heart, just behind the sternum.',
+        structure: 'Crescent-shaped cavity with thinner myocardium (~3–5 mm) than LV.',
+        function: 'Pumps deoxygenated venous blood through the pulmonary valve to both lungs.',
+        relatedOrgans: 'Right Atrium, Tricuspid Valve, Pulmonary Artery',
+        nursingPoints: 'Observe jugular venous distension (JVD) and peripheral edema for right-sided strain.',
+        clinicalSignificance: 'Elevated pulmonary pressure (cor pulmonale) causes RV enlargement and systemic congestion.',
+        diseases: 'Cor pulmonale, Right-sided heart failure, Pulmonary hypertension.',
+        examQuestions: 'Compare right and left ventricles structurally and functionally. (5 marks)',
+      },
+      {
+        id: 'heart-ra',
+        anatomicalName: 'Atrium dextrum',
+        commonName: 'Right Atrium',
+        layer: 'organs',
+        location: 'Upper right border of the heart.',
+        structure: 'Thin-walled chamber receiving SVC, IVC, and coronary sinus; houses the SA node.',
+        function: 'Collects systemic deoxygenated blood and initiates electrical cardiac impulse.',
+        relatedOrgans: 'SVC, IVC, SA Node, Tricuspid Valve',
+        nursingPoints: 'Normal central venous pressure (CVP) measured here is 2–6 mmHg (or 8–12 cmH2O).',
+        clinicalSignificance: 'Site of sinoatrial pacemaker; atrial fibrillation increases thromboembolic risk.',
+        diseases: 'Atrial fibrillation, Atrial septal defect (ASD), Sinus bradycardia.',
+        examQuestions: 'Describe the pacemaker and conducting system located in the right atrium. (10 marks)',
+      },
+      {
+        id: 'heart-la',
+        anatomicalName: 'Atrium sinistrum',
+        commonName: 'Left Atrium',
+        layer: 'organs',
+        location: 'Upper posterior base of the heart.',
+        structure: 'Smooth posterior wall receiving four oxygenated pulmonary veins.',
+        function: 'Receives oxygen-rich blood from lungs and delivers it into left ventricle.',
+        relatedOrgans: 'Pulmonary Veins, Mitral Valve, Left Ventricle',
+        nursingPoints: 'Left atrial enlargement can compress the esophagus causing dysphagia.',
+        clinicalSignificance: 'Common site for thrombus formation in chronic atrial fibrillation.',
+        diseases: 'Mitral stenosis, Left atrial enlargement, Thromboembolism.',
+        examQuestions: 'List the vessels opening into the left and right atria. (3 marks)',
+      },
+      {
+        id: 'heart-aorta',
+        anatomicalName: 'Arcus aortae',
+        commonName: 'Aorta & Aortic Arch',
+        layer: 'vessels',
+        location: 'Arises from left ventricle, arches superiorly and posteriorly to T4.',
+        structure: 'Elastic artery giving brachiocephalic trunk, left common carotid, and left subclavian branches.',
+        function: 'Distributes high-pressure oxygenated blood to the entire systemic circulation.',
+        relatedOrgans: 'Left Ventricle, Coronary Arteries, Carotid Arteries',
+        nursingPoints: 'Monitor blood pressure in both arms when aortic dissection is suspected.',
+        clinicalSignificance: 'High wall tension predisposes to atherosclerosis, aneurysm, and dissection.',
+        diseases: 'Aortic aneurysm, Aortic dissection, Coarctation of aorta.',
+        examQuestions: 'Name the three major branches arising from the arch of aorta. (3 marks)',
+      },
+      {
+        id: 'heart-pa',
+        anatomicalName: 'Truncus pulmonalis',
+        commonName: 'Pulmonary Artery',
+        layer: 'vessels',
+        location: 'Anterior to ascending aorta, bifurcates into left and right pulmonary arteries.',
+        structure: 'Thin-walled arterial trunk carrying deoxygenated blood from RV.',
+        function: 'Transports venous blood to pulmonary capillary beds for gas exchange.',
+        relatedOrgans: 'Right Ventricle, Pulmonary Valve, Lungs',
+        nursingPoints: 'Watch for sudden dyspnea, pleuritic pain, and hypoxia indicating pulmonary embolism.',
+        clinicalSignificance: 'Only major artery in adults transporting deoxygenated blood.',
+        diseases: 'Pulmonary embolism, Pulmonary arterial hypertension.',
+        examQuestions: 'Trace the pulmonary circulation pathway from right ventricle to left atrium. (5 marks)',
+      },
+      {
+        id: 'heart-valves',
+        anatomicalName: 'Valvae cordis',
+        commonName: 'Cardiac Valves (AV & Semilunar)',
+        layer: 'organs',
+        location: 'Fibrous cardiac skeleton between chambers and great vessels.',
+        structure: 'Tricuspid (3), Mitral (2), Pulmonary (3 semilunar), and Aortic (3 semilunar) cusps.',
+        function: 'Ensure unidirectional blood flow and generate S1 (AV) and S2 (semilunar) heart sounds.',
+        relatedOrgans: 'Chordae tendineae, Papillary muscles',
+        nursingPoints: 'Remember APTM auscultation sequence: Aortic, Pulmonic, Tricuspid, Mitral.',
+        clinicalSignificance: 'Valve stenosis or regurgitation creates audible murmurs and reduces cardiac output.',
+        diseases: 'Rheumatic heart disease, Mitral regurgitation, Aortic stenosis.',
+        examQuestions: 'Explain the mechanism producing S1 and S2 heart sounds. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-brain',
+    number: 3,
+    name: 'Human Brain',
+    shortName: 'Brain',
+    category: 'Sensory & Neural',
+    builderKey: 'brain',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Cerebral hemispheres, distinct lobes (Frontal, Parietal, Temporal, Occipital), cerebellum, and brainstem.',
+    reference: 'INC Applied Anatomy — Central Nervous System',
+    defaultLayers: ['organs', 'nerves'],
+    parts: [
+      {
+        id: 'brain-frontal',
+        anatomicalName: 'Lobus frontalis',
+        commonName: 'Frontal Lobe',
+        layer: 'organs',
+        location: 'Anterior cranial fossa, rostral to central sulcus.',
+        structure: 'Precentral gyrus (primary motor cortex), prefrontal cortex, Broca speech area.',
+        function: 'Voluntary motor control, executive judgment, personality, and speech production.',
+        relatedOrgans: 'Parietal Lobe, Corpus Callosum',
+        nursingPoints: 'Assess orientation, judgment, speech fluency, and contralateral motor strength.',
+        clinicalSignificance: 'Injury causes expressive (Broca) aphasia, personality change, or contralateral hemiparesis.',
+        diseases: 'Ischemic stroke, Traumatic brain injury, Frontotemporal dementia.',
+        examQuestions: 'Describe the functional areas of the frontal lobe. (5 marks)',
+      },
+      {
+        id: 'brain-parietal',
+        anatomicalName: 'Lobus parietalis',
+        commonName: 'Parietal Lobe',
+        layer: 'organs',
+        location: 'Superior middle region behind central sulcus.',
+        structure: 'Postcentral gyrus (primary somatosensory cortex) and association cortex.',
+        function: 'Processes touch, pain, temperature, proprioception, and spatial awareness.',
+        relatedOrgans: 'Frontal Lobe, Occipital Lobe',
+        nursingPoints: 'Perform bilateral light touch and pinprick sensory checks after neuro events.',
+        clinicalSignificance: 'Lesions may cause hemispatial neglect or astereognosis.',
+        diseases: 'Stroke, Parietal seizure focus, Sensory agnosia.',
+        examQuestions: 'State the main sensory functions of the parietal lobe. (3 marks)',
+      },
+      {
+        id: 'brain-temporal',
+        anatomicalName: 'Lobus temporalis',
+        commonName: 'Temporal Lobe',
+        layer: 'organs',
+        location: 'Inferior to lateral (Sylvian) fissure on both sides.',
+        structure: 'Primary auditory cortex, Wernicke area, hippocampus, and amygdala.',
+        function: 'Hearing, language comprehension, memory consolidation, and emotion.',
+        relatedOrgans: 'Inner Ear, Limbic System',
+        nursingPoints: 'Test comprehension with two-step commands during neuro assessment.',
+        clinicalSignificance: 'Damage leads to receptive (Wernicke) aphasia or anterograde amnesia.',
+        diseases: 'Alzheimer disease, Temporal lobe epilepsy, Herpes encephalitis.',
+        examQuestions: 'Differentiate between Broca and Wernicke aphasia. (5 marks)',
+      },
+      {
+        id: 'brain-occipital',
+        anatomicalName: 'Lobus occipitalis',
+        commonName: 'Occipital Lobe',
+        layer: 'organs',
+        location: 'Posterior cranial cavity resting on tentorium cerebelli.',
+        structure: 'Primary visual cortex flanking the calcarine sulcus.',
+        function: 'Receives and interprets visual stimuli including color, motion, and depth.',
+        relatedOrgans: 'Optic Radiation, Optic Nerve (CN II)',
+        nursingPoints: 'Check visual fields by confrontation and monitor for cortical visual loss.',
+        clinicalSignificance: 'Posterior cerebral artery infarct causes contralateral homonymous hemianopia.',
+        diseases: 'Visual aura migraine, Cortical blindness, Occipital stroke.',
+        examQuestions: 'Explain the visual pathway terminating in the occipital lobe. (5 marks)',
+      },
+      {
+        id: 'brain-cerebellum',
+        anatomicalName: 'Cerebellum',
+        commonName: 'Cerebellum',
+        layer: 'organs',
+        location: 'Posterior fossa inferior to occipital lobes.',
+        structure: 'Two folia-folded hemispheres united by central vermis.',
+        function: 'Coordinates fine motor balance, posture, muscle tone, and smooth gait.',
+        relatedOrgans: 'Brainstem, Vestibular System',
+        nursingPoints: 'Perform finger-to-nose, heel-to-shin, and Romberg safety checks to reduce fall risk.',
+        clinicalSignificance: 'Dysfunction produces ataxia, dysmetria, and intention tremor.',
+        diseases: 'Cerebellar ataxia, Stroke, Alcohol toxicity.',
+        examQuestions: 'List the clinical signs of cerebellar dysfunction. (5 marks)',
+      },
+      {
+        id: 'brain-stem',
+        anatomicalName: 'Truncus encephali',
+        commonName: 'Brainstem (Midbrain, Pons, Medulla)',
+        layer: 'nerves',
+        location: 'Connects cerebrum inferiorly to spinal cord at foramen magnum.',
+        structure: 'Midbrain, pons, and medulla oblongata housing cranial nerve nuclei III–XII.',
+        function: 'Regulates vital autonomic centers: breathing, heart rate, blood pressure, swallowing.',
+        relatedOrgans: 'Spinal Cord, Cerebellum, Cranial Nerves',
+        nursingPoints: 'Monitor respiratory pattern, GCS score, pupillary light reflex, and gag reflex urgently.',
+        clinicalSignificance: 'Herniation compressing medulla rapidly causes fatal cardiorespiratory arrest.',
+        diseases: 'Brainstem stroke, Increased ICP herniation, Central sleep apnea.',
+        examQuestions: 'List the vital autonomic centers located in the medulla oblongata. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-skeleton',
+    number: 1,
+    name: 'Complete Human Skeleton',
+    shortName: 'Skeleton',
+    category: 'Full System',
+    builderKey: 'body-skeleton',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Axial and appendicular skeletal frame (206 adult bones) with layered muscle, vessel, and organ overlays.',
+    reference: 'INC Applied Anatomy — Musculoskeletal System',
+    defaultLayers: ['bones'],
+    parts: [
+      {
+        id: 'skel-skull',
+        anatomicalName: 'Cranium',
+        commonName: 'Skull & Cranium',
+        layer: 'bones',
+        location: 'Superior end of axial skeleton.',
+        structure: '8 cranial bones and 14 facial bones joined by sutures.',
+        function: 'Protects brain, special sense organs, and anchors mastication muscles.',
+        relatedOrgans: 'Brain, Eyes, Ears, Cervical Spine',
+        nursingPoints: 'Assess fontanelles in infants and watch for Battle sign or raccoon eyes in head trauma.',
+        clinicalSignificance: 'Basilar skull fracture risks CSF leak and meningitis.',
+        diseases: 'Skull fracture, Craniosynostosis, Paget disease.',
+        examQuestions: 'Classify cranial and facial bones with suture names. (10 marks)',
+      },
+      {
+        id: 'skel-ribcage',
+        anatomicalName: 'Cavea thoracis',
+        commonName: 'Thoracic Cage & Sternum',
+        layer: 'bones',
+        location: 'Thoracic cavity.',
+        structure: 'Sternum, 12 pairs of ribs, costal cartilages, and thoracic vertebrae.',
+        function: 'Shields heart and lungs while enabling respiratory bellows mechanics.',
+        relatedOrgans: 'Heart, Lungs, Diaphragm',
+        nursingPoints: 'Locate 2nd ICS (angle of Louis) for landmarking ECG leads and auscultation.',
+        clinicalSignificance: 'Flail chest from multiple rib fractures impairs oxygenation severely.',
+        diseases: 'Rib fractures, Pectus excavatum, Costochondritis.',
+        examQuestions: 'Describe true, false, and floating ribs. (5 marks)',
+      },
+      {
+        id: 'skel-spine',
+        anatomicalName: 'Columna vertebralis',
+        commonName: 'Vertebral Column',
+        layer: 'bones',
+        location: 'Midline posterior axial skeleton.',
+        structure: '33 vertebrae (7 C, 12 T, 5 L, 5 S, 4 Co) separated by intervertebral discs.',
+        function: 'Supports upright posture, transmits body weight, and encases spinal cord.',
+        relatedOrgans: 'Spinal Cord, Pelvis, Ribs',
+        nursingPoints: 'Maintain log-roll precautions for suspected spinal injury.',
+        clinicalSignificance: 'Disc herniation compresses nerve roots producing radiculopathy.',
+        diseases: 'Scoliosis, Disc prolapse, Osteoporosis.',
+        examQuestions: 'Draw and label normal curvatures of the vertebral column. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-muscular',
+    number: 2,
+    name: 'Human Muscular System',
+    shortName: 'Muscular',
+    category: 'Full System',
+    builderKey: 'body-muscular',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Skeletal muscle groups highlighting deltoid, pectoralis, quadriceps, and safe IM injection landmarks.',
+    reference: 'INC Applied Anatomy — Muscular System',
+    defaultLayers: ['muscles', 'bones'],
+    parts: [
+      {
+        id: 'musc-deltoid',
+        anatomicalName: 'Musculus deltoideus',
+        commonName: 'Deltoid Muscle',
+        layer: 'muscles',
+        location: 'Lateral cap of the shoulder joint.',
+        structure: 'Thick triangular multipennate skeletal muscle.',
+        function: 'Abducts, flexes, and extends the arm at the glenohumeral joint.',
+        relatedOrgans: 'Humerus, Axillary Nerve',
+        nursingPoints: 'Primary site for adult vaccines (IM ≤ 1–2 mL); measure 2–3 fingerbreadths below acromion.',
+        clinicalSignificance: 'Incorrectly low injection risks radial/axillary nerve damage.',
+        diseases: 'Rotator cuff strain, Deltoid bursitis.',
+        examQuestions: 'Identify safe intramuscular injection landmarks in the deltoid. (5 marks)',
+      },
+      {
+        id: 'musc-quad',
+        anatomicalName: 'Musculus quadriceps femoris',
+        commonName: 'Vastus Lateralis / Thigh',
+        layer: 'muscles',
+        location: 'Anterior and lateral thigh.',
+        structure: 'Four muscle bellies converging on the patellar tendon.',
+        function: 'Primary knee extensor; essential for standing and walking.',
+        relatedOrgans: 'Femur, Patella, Sciatic Nerve',
+        nursingPoints: 'Preferred IM site for infants and toddlers (middle third of anterolateral thigh).',
+        clinicalSignificance: 'Large vascular muscle allowing safe absorption without major nerve risk.',
+        diseases: 'Muscle atrophy, Contusion, Tendinopathy.',
+        examQuestions: 'Why is vastus lateralis preferred for pediatric IM injections? (3 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-lungs',
+    number: 5,
+    name: 'Human Lungs',
+    shortName: 'Lungs',
+    category: 'Vital Organ',
+    builderKey: 'lungs',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Right (3 lobes) and left (2 lobes + cardiac notch) lungs with trachea and branching bronchi.',
+    reference: 'INC Applied Anatomy — Respiratory System',
+    defaultLayers: ['organs', 'vessels'],
+    parts: [
+      {
+        id: 'lung-right',
+        anatomicalName: 'Pulmo dexter',
+        commonName: 'Right Lung',
+        layer: 'organs',
+        location: 'Right pleural cavity.',
+        structure: '3 lobes (superior, middle, inferior) separated by horizontal and oblique fissures.',
+        function: 'Primary site of oxygen uptake and carbon dioxide elimination.',
+        relatedOrgans: 'Right Main Bronchus, Pleura, Diaphragm',
+        nursingPoints: 'Auscultate anterior, lateral, and posterior zones symmetrically.',
+        clinicalSignificance: 'Aspirated objects more commonly enter the wider, shorter right main bronchus.',
+        diseases: 'Pneumonia, Pleural effusion, Pneumothorax.',
+        examQuestions: 'Compare anatomical differences between right and left lungs. (5 marks)',
+      },
+      {
+        id: 'lung-trachea',
+        anatomicalName: 'Trachea',
+        commonName: 'Windpipe / Trachea',
+        layer: 'organs',
+        location: 'Midline anterior neck extending C6 to T4 (carina).',
+        structure: '16–20 C-shaped hyaline cartilage rings lined with ciliated epithelium.',
+        function: 'Maintains patent airway and filters inspired particles upward.',
+        relatedOrgans: 'Larynx, Primary Bronchi, Esophagus',
+        nursingPoints: 'Verify tracheostomy tube cuff pressure and keep emergency obturator at bedside.',
+        clinicalSignificance: 'Deviation of trachea signals tension pneumothorax or large effusion.',
+        diseases: 'Tracheomalacia, Obstruction, Tracheitis.',
+        examQuestions: 'Describe the structure and histology of trachea. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-respiratory',
+    number: 6,
+    name: 'Human Respiratory System',
+    shortName: 'Respiratory',
+    category: 'Full System',
+    builderKey: 'respiratory',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Conducting airways, bronchial tree, bilateral lungs, and muscular diaphragm dome.',
+    reference: 'INC Applied Anatomy — Respiratory Tract',
+    defaultLayers: ['organs', 'muscles'],
+    parts: [
+      {
+        id: 'resp-diaphragm',
+        anatomicalName: 'Diaphragma',
+        commonName: 'Diaphragm',
+        layer: 'muscles',
+        location: 'Separates thoracic and abdominal cavities.',
+        structure: 'Dome-shaped musculotendinous sheet innervated by phrenic nerve (C3–C5).',
+        function: 'Flattens on contraction to create negative intrathoracic pressure for inspiration.',
+        relatedOrgans: 'Lungs, Liver, Esophagus, Phrenic Nerve',
+        nursingPoints: 'Encourage diaphragmatic breathing and incentive spirometry post-operatively.',
+        clinicalSignificance: '"C3, 4, 5 keeps the diaphragm alive" — high cervical injury impairs breathing.',
+        diseases: 'Diaphragmatic hernia, Phrenic nerve palsy.',
+        examQuestions: 'Explain the mechanics of inspiration and expiration. (10 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-digestive',
+    number: 7,
+    name: 'Human Digestive System',
+    shortName: 'Digestive',
+    category: 'Full System',
+    builderKey: 'digestive',
+    semesterId: 1,
+    isPremium: true,
+    summary: 'Esophagus, stomach, liver, gallbladder, pancreas, small and large intestines.',
+    reference: 'INC Applied Anatomy — Alimentary System',
+    defaultLayers: ['organs'],
+    parts: [
+      {
+        id: 'dig-colon',
+        anatomicalName: 'Intestinum crassum',
+        commonName: 'Large Intestine (Colon)',
+        layer: 'organs',
+        location: 'Frames the small intestine across abdominal cavity.',
+        structure: 'Cecum, ascending, transverse, descending, sigmoid colon, rectum.',
+        function: 'Absorbs water and electrolytes; compacts and eliminates feces.',
+        relatedOrgans: 'Small Intestine, Liver, Appendix',
+        nursingPoints: 'Auscultate all four abdominal quadrants before palpating.',
+        clinicalSignificance: 'High-fiber diet and hydration prevent constipation and diverticular disease.',
+        diseases: 'Ulcerative colitis, Appendicitis, Colorectal cancer.',
+        examQuestions: 'Explain water absorption and peristalsis in the GI tract. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-nervous',
+    number: 8,
+    name: 'Human Nervous System',
+    shortName: 'Nervous',
+    category: 'Full System',
+    builderKey: 'body-nervous',
+    semesterId: 1,
+    isPremium: true,
+    summary: 'Central brain/spinal axis and peripheral nerve trunks branching to upper and lower limbs.',
+    reference: 'INC Applied Anatomy — Nervous System',
+    defaultLayers: ['nerves', 'organs'],
+    parts: [
+      {
+        id: 'nerv-sciatic',
+        anatomicalName: 'Nervus ischiadicus',
+        commonName: 'Sciatic Nerve',
+        layer: 'nerves',
+        location: 'Exits greater sciatic foramen, runs down posterior thigh.',
+        structure: 'Largest peripheral nerve in the body (L4–S3 roots).',
+        function: 'Supplies motor/sensory innervation to posterior thigh, lower leg, and foot.',
+        relatedOrgans: 'Spinal Cord, Gluteus Maximus, Tibial Nerve',
+        nursingPoints: 'Always choose ventrogluteal over dorsogluteal site to avoid sciatic nerve injury.',
+        clinicalSignificance: 'Compression produces radiating pain, numbness, or foot drop.',
+        diseases: 'Sciatica, Piriformis syndrome, Injection palsy.',
+        examQuestions: 'Why is ventrogluteal preferred over dorsogluteal IM site? (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-circulatory',
+    number: 9,
+    name: 'Human Circulatory System',
+    shortName: 'Circulatory',
+    category: 'Full System',
+    builderKey: 'body-circulatory',
+    semesterId: 1,
+    isPremium: true,
+    summary: 'Heart with major systemic arteries (red) and venous return trunks (blue) across the full body.',
+    reference: 'INC Applied Anatomy — Vascular System',
+    defaultLayers: ['vessels', 'organs'],
+    parts: [
+      {
+        id: 'circ-radial',
+        anatomicalName: 'Arteria radialis',
+        commonName: 'Radial Artery',
+        layer: 'vessels',
+        location: 'Lateral anterior wrist on thumb side.',
+        structure: 'Superficial terminal branch of brachial artery.',
+        function: 'Supplies lateral forearm and palmar arch.',
+        relatedOrgans: 'Brachial Artery, Ulnar Artery',
+        nursingPoints: 'Perform modified Allen test before radial arterial blood gas (ABG) sampling.',
+        clinicalSignificance: 'Most accessible routine pulse assessment and ABG site.',
+        diseases: 'Peripheral artery disease, Radial thrombosis.',
+        examQuestions: 'Name eight common arterial pulse palpation sites. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-urinary',
+    number: 10,
+    name: 'Human Urinary System',
+    shortName: 'Urinary',
+    category: 'Full System',
+    builderKey: 'urinary',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Paired kidneys, bilateral ureters, urinary bladder, and urethral outlet.',
+    reference: 'INC Applied Anatomy — Renal System',
+    defaultLayers: ['organs', 'vessels'],
+    parts: [
+      {
+        id: 'urin-bladder',
+        anatomicalName: 'Vesica urinaria',
+        commonName: 'Urinary Bladder',
+        layer: 'organs',
+        location: 'Anterior pelvic cavity posterior to pubic symphysis.',
+        structure: 'Hollow muscular sac lined with transitional epithelium and detrusor muscle.',
+        function: 'Stores urine (~400–600 mL normal capacity) and expels it via micturition reflex.',
+        relatedOrgans: 'Ureters, Urethra, Prostate/Uterus',
+        nursingPoints: 'Maintain closed sterile Foley drainage below bladder level to prevent CAUTI.',
+        clinicalSignificance: 'Retention increases risk of hydronephrosis and urinary infection.',
+        diseases: 'UTI, Urinary retention, Bladder calculi.',
+        examQuestions: 'Describe the structure and nerve supply of urinary bladder. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-reproductive',
+    number: 11,
+    name: 'Human Reproductive System',
+    shortName: 'Reproductive',
+    category: 'Full System',
+    builderKey: 'reproductive',
+    semesterId: 6,
+    isPremium: true,
+    summary: 'Pelvic reproductive structures illustrating uterine fundus, tubes, ovaries, and anatomical orientation.',
+    reference: 'INC Midwifery & Obstetrical Nursing I',
+    defaultLayers: ['organs'],
+    parts: [
+      {
+        id: 'rep-uterus',
+        anatomicalName: 'Uterus',
+        commonName: 'Uterus (Womb)',
+        layer: 'organs',
+        location: 'Pelvic cavity between bladder and rectum.',
+        structure: 'Pear-shaped organ with fundus, body, cervix; layers: perimetrium, myometrium, endometrium.',
+        function: 'Supports implantation, fetal development, and labor contractions.',
+        relatedOrgans: 'Fallopian Tubes, Ovaries, Cervix',
+        nursingPoints: 'Palpate fundal height in pregnancy and monitor firm midline involution postpartum.',
+        clinicalSignificance: 'Uterine atony is the leading cause of postpartum hemorrhage (PPH).',
+        diseases: 'Endometriosis, Fibroids, Postpartum hemorrhage.',
+        examQuestions: 'Describe the layers and anatomical supports of the uterus. (10 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-endocrine',
+    number: 12,
+    name: 'Human Endocrine System',
+    shortName: 'Endocrine',
+    category: 'Full System',
+    builderKey: 'endocrine',
+    semesterId: 1,
+    isPremium: true,
+    summary: 'Pituitary, thyroid, parathyroid, adrenal glands, and endocrine pancreas distribution.',
+    reference: 'INC Applied Physiology — Endocrine Regulation',
+    defaultLayers: ['organs'],
+    parts: [
+      {
+        id: 'endo-thyroid',
+        anatomicalName: 'Glandula thyroidea',
+        commonName: 'Thyroid Gland',
+        layer: 'organs',
+        location: 'Anterior lower neck wrapping trachea below larynx.',
+        structure: 'Butterfly-shaped two lobes linked by central isthmus.',
+        function: 'Secretes T3, T4 (metabolic rate), and calcitonin (serum calcium lowering).',
+        relatedOrgans: 'Parathyroid Glands, Pituitary, Trachea',
+        nursingPoints: 'Keep tracheostomy kit at bedside after thyroidectomy for airway edema risk.',
+        clinicalSignificance: 'Hyperthyroidism elevates HR/temp; hypothyroidism causes fatigue and weight gain.',
+        diseases: 'Graves disease, Hypothyroidism, Goiter.',
+        examQuestions: 'List hormones secreted by thyroid and pituitary glands. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-lymphatic',
+    number: 13,
+    name: 'Human Lymphatic System',
+    shortName: 'Lymphatic',
+    category: 'Full System',
+    builderKey: 'lymphatic',
+    semesterId: 3,
+    isPremium: true,
+    summary: 'Spleen, thymus, cervical/axillary/inguinal lymph node chains, and lymphatic drainage trunks.',
+    reference: 'INC Microbiology & Immunity',
+    defaultLayers: ['organs', 'vessels'],
+    parts: [
+      {
+        id: 'lymph-spleen',
+        anatomicalName: 'Splen (Lien)',
+        commonName: 'Spleen',
+        layer: 'organs',
+        location: 'Left upper quadrant beneath ribs 9–11.',
+        structure: 'Encapsulated organ with red pulp (RBC filtering) and white pulp (immune cells).',
+        function: 'Filters aged erythrocytes, stores platelets, and mounts immune responses.',
+        relatedOrgans: 'Stomach, Pancreas, Diaphragm',
+        nursingPoints: 'Avoid deep palpation in suspected splenomegaly or infectious mononucleosis.',
+        clinicalSignificance: 'Rupture causes rapid concealed intra-abdominal hemorrhage.',
+        diseases: 'Splenomegaly, Portal hypertension, Trauma rupture.',
+        examQuestions: 'State the main immune and hematologic functions of the spleen. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-integumentary',
+    number: 14,
+    name: 'Human Integumentary System',
+    shortName: 'Skin Layers',
+    category: 'Full System',
+    builderKey: 'integumentary',
+    semesterId: 2,
+    isPremium: false,
+    summary: 'Cross-section of epidermis, dermis, subcutaneous fat, hair follicles, and dermal capillary bed.',
+    reference: 'INC Nursing Foundation — Wound & Pressure Injury Care',
+    defaultLayers: ['skin', 'vessels', 'nerves'],
+    parts: [
+      {
+        id: 'skin-dermis',
+        anatomicalName: 'Dermis',
+        commonName: 'Dermis (True Skin)',
+        layer: 'skin',
+        location: 'Directly beneath epidermis, above subcutaneous tissue.',
+        structure: 'Collagen, elastin, blood vessels, sensory receptors, sweat glands, follicles.',
+        function: 'Provides tensile strength, thermoregulation, sensation, and dermal nutrition.',
+        relatedOrgans: 'Epidermis, Hypodermis, Capillary Loops',
+        nursingPoints: 'Use Braden Scale daily; reposition bedridden patients every 2 hours.',
+        clinicalSignificance: 'Stage 2 pressure injuries involve partial-thickness loss extending into dermis.',
+        diseases: 'Pressure ulcers, Burns, Cellulitis.',
+        examQuestions: 'Describe the layers of skin and explain stages of pressure injury. (10 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-eye',
+    number: 15,
+    name: 'Human Eye',
+    shortName: 'Eye',
+    category: 'Sensory & Neural',
+    builderKey: 'eye',
+    semesterId: 1,
+    isPremium: true,
+    summary: 'Cornea, iris, lens, sclera, retina, and optic nerve for visual refraction study.',
+    reference: 'INC Applied Anatomy — Special Senses',
+    defaultLayers: ['organs', 'nerves'],
+    parts: [
+      {
+        id: 'eye-retina',
+        anatomicalName: 'Retina',
+        commonName: 'Retina',
+        layer: 'nerves',
+        location: 'Innermost posterior layer of the eyeball.',
+        structure: 'Photoreceptors (rods for dim vision, cones for color) and macula lutea.',
+        function: 'Converts focused light rays into neural impulses sent via optic nerve.',
+        relatedOrgans: 'Lens, Optic Nerve (CN II), Choroid',
+        nursingPoints: 'Educate diabetic patients on annual retinal screening.',
+        clinicalSignificance: 'Retinal detachment presents as sudden flashes, floaters, or curtain-like loss.',
+        diseases: 'Diabetic retinopathy, Glaucoma, Retinal detachment.',
+        examQuestions: 'Explain image formation and accommodation of the eye. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-ear',
+    number: 16,
+    name: 'Human Ear',
+    shortName: 'Ear',
+    category: 'Sensory & Neural',
+    builderKey: 'ear',
+    semesterId: 1,
+    isPremium: true,
+    summary: 'Pinna, auditory canal, tympanic membrane, ossicles, semicircular canals, and cochlea.',
+    reference: 'INC Applied Anatomy — Hearing & Equilibrium',
+    defaultLayers: ['organs', 'bones', 'nerves'],
+    parts: [
+      {
+        id: 'ear-cochlea',
+        anatomicalName: 'Cochlea',
+        commonName: 'Cochlea',
+        layer: 'organs',
+        location: 'Inner ear inside petrous temporal bone.',
+        structure: 'Spiral fluid-filled canal containing the Organ of Corti.',
+        function: 'Transduces sound wave vibrations into auditory nerve signals (CN VIII).',
+        relatedOrgans: 'Ossicles, Semicircular Canals, CN VIII',
+        nursingPoints: 'Pull pinna UP and BACK for adults, DOWN and BACK for children under 3 for ear drops.',
+        clinicalSignificance: 'Ototoxic drugs (e.g., aminoglycosides) can damage cochlear hair cells.',
+        diseases: 'Sensorineural hearing loss, Otitis media, Meniere disease.',
+        examQuestions: 'Trace sound conduction through external, middle, and inner ear. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-kidney',
+    number: 17,
+    name: 'Human Kidney',
+    shortName: 'Kidney',
+    category: 'Vital Organ',
+    builderKey: 'kidney',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Cutaway kidney revealing renal cortex, medullary pyramids, renal pelvis, artery, vein, and ureter.',
+    reference: 'INC Applied Anatomy & Physiology — Renal',
+    defaultLayers: ['organs', 'vessels'],
+    parts: [
+      {
+        id: 'kid-cortex',
+        anatomicalName: 'Cortex renalis',
+        commonName: 'Renal Cortex',
+        layer: 'organs',
+        location: 'Outer peripheral layer beneath fibrous capsule.',
+        structure: 'Houses glomeruli, Bowman capsules, and convoluted tubules of ~1 million nephrons.',
+        function: 'Initiates glomerular filtration (~125 mL/min GFR) and produces erythropoietin.',
+        relatedOrgans: 'Renal Medulla, Renal Artery, Ureters',
+        nursingPoints: 'Track hourly urine output (minimum 0.5 mL/kg/hr), BUN, and serum creatinine.',
+        clinicalSignificance: 'Reduced cortical perfusion causes acute kidney injury (AKI).',
+        diseases: 'Chronic kidney disease, Glomerulonephritis, Nephrotic syndrome.',
+        examQuestions: 'Explain the three steps of urine formation in a nephron. (10 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-liver',
+    number: 18,
+    name: 'Human Liver',
+    shortName: 'Liver',
+    category: 'Vital Organ',
+    builderKey: 'liver',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'Right and left hepatic lobes, falciform ligament, gallbladder, portal vein, and IVC.',
+    reference: 'INC Applied Anatomy — Hepatobiliary System',
+    defaultLayers: ['organs', 'vessels'],
+    parts: [
+      {
+        id: 'liv-right',
+        anatomicalName: 'Lobus hepatis dexter',
+        commonName: 'Right Hepatic Lobe & Gallbladder',
+        layer: 'organs',
+        location: 'Right upper quadrant tucked beneath the diaphragm.',
+        structure: 'Largest visceral gland organized into hepatic lobules with Kupffer cells.',
+        function: 'Bile production, detoxification, glycogen storage, clotting factor synthesis.',
+        relatedOrgans: 'Gallbladder, Portal Vein, Pancreas',
+        nursingPoints: 'Monitor AST, ALT, bilirubin, albumin, and INR for hepatic reserve.',
+        clinicalSignificance: 'Cirrhosis triggers portal hypertension, ascites, and hepatic encephalopathy.',
+        diseases: 'Hepatitis, Cirrhosis, Cholelithiasis.',
+        examQuestions: 'Enumerate the metabolic and synthetic functions of the liver. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-stomach',
+    number: 19,
+    name: 'Human Stomach',
+    shortName: 'Stomach',
+    category: 'Vital Organ',
+    builderKey: 'stomach',
+    semesterId: 1,
+    isPremium: false,
+    summary: 'J-shaped muscular organ displaying cardia, fundus, body, pyloric antrum, and duodenum.',
+    reference: 'INC Applied Anatomy — Digestive Tract',
+    defaultLayers: ['organs'],
+    parts: [
+      {
+        id: 'stom-body',
+        anatomicalName: 'Corpus gastricum',
+        commonName: 'Fundus & Body of Stomach',
+        layer: 'organs',
+        location: 'Left upper quadrant between esophagus and duodenum.',
+        structure: 'Three smooth muscle layers, internal rugae, parietal and chief cells.',
+        function: 'Mechanical churning, HCl acid secretion, pepsinogen activation, intrinsic factor.',
+        relatedOrgans: 'Esophagus, Duodenum, Liver, Spleen',
+        nursingPoints: 'Verify NG tube placement with X-ray before administering feeds or medications.',
+        clinicalSignificance: 'Loss of intrinsic factor causes Vitamin B12 deficiency (pernicious anemia).',
+        diseases: 'Peptic ulcer disease, GERD, Gastritis.',
+        examQuestions: 'List the cells of gastric mucosa and their secretions. (5 marks)',
+      },
+    ],
+  },
+  {
+    id: 'model-spinal-cord',
+    number: 20,
+    name: 'Human Spinal Cord',
+    shortName: 'Spinal Cord',
+    category: 'Sensory & Neural',
+    builderKey: 'spinal-cord',
+    semesterId: 1,
+    isPremium: true,
+    summary: 'Cervical, thoracic, lumbar, and sacral segments with paired spinal nerve roots and cauda equina.',
+    reference: 'INC Applied Anatomy — Central Nervous System',
+    defaultLayers: ['nerves', 'bones'],
+    parts: [
+      {
+        id: 'sc-lumbar',
+        anatomicalName: 'Cauda equina',
+        commonName: 'Lumbar Roots & Cauda Equina',
+        layer: 'nerves',
+        location: 'Inferior to conus medullaris (ends at L1–L2 in adults).',
+        structure: 'Bundle of descending lumbar, sacral, and coccygeal nerve roots in CSF.',
+        function: 'Innervates pelvis, bladder, bowel, and lower extremities.',
+        relatedOrgans: 'Lumbar Vertebrae, Sciatic Nerve',
+        nursingPoints: 'Lumbar puncture is safely performed at L3–L4 or L4–L5 below cord termination.',
+        clinicalSignificance: 'Saddle anesthesia and urinary retention signal cauda equina emergency.',
+        diseases: 'Cauda equina syndrome, Spinal trauma, Meningitis.',
+        examQuestions: 'Why is lumbar puncture performed below L2 vertebra? (3 marks)',
+      },
+    ],
+  },
+];
+
+export interface NursingProcedure3D {
+  id: string;
+  title: string;
+  category: string;
+  angleBadge: string;
+  linkedModelId: string;
+  keySites: string[];
+  nursingSteps: string[];
+  safetyNotes: string;
+  isPremium: boolean;
+}
+
+export const NURSING_PROCEDURES_3D: NursingProcedure3D[] = [
+  {
+    id: 'proc-im',
+    title: 'Intramuscular (IM) Injection Sites',
+    category: 'Injection Anatomy',
+    angleBadge: '90° Angle',
+    linkedModelId: 'model-muscular',
+    keySites: ['Ventrogluteal (Preferred)', 'Deltoid (≤ 1–2 mL)', 'Vastus Lateralis (Infants)'],
+    nursingSteps: [
+      'Confirm Ten Rights of medication administration and screen allergies.',
+      'Landmark bone prominences cleanly (avoid sciatic & radial nerve pathways).',
+      'Use Z-track technique when injecting irritating medications.',
+      'Insert needle firmly at 90°, inject steadily, withdraw, and apply gentle pressure.',
+    ],
+    safetyNotes: 'Never recap used needles; discard immediately in puncture-proof white sharps container.',
+    isPremium: false,
+  },
+  {
+    id: 'proc-sc',
+    title: 'Subcutaneous (SC) Injection Sites',
+    category: 'Injection Anatomy',
+    angleBadge: '45° / 90° Angle',
+    linkedModelId: 'model-integumentary',
+    keySites: ['Abdomen (2 in from umbilicus)', 'Outer upper arm', 'Anterior thigh'],
+    nursingSteps: [
+      'Rotate injection sites systematically to prevent lipohypertrophy.',
+      'Pinch a 1-inch skin fold cleanly for thin patients (45° angle).',
+      'Administer insulin or heparin gently without rubbing the site afterward.',
+    ],
+    safetyNotes: 'Avoid bruised, scarred, edematous, or inflamed skin areas.',
+    isPremium: false,
+  },
+  {
+    id: 'proc-id',
+    title: 'Intradermal (ID) Injection Sites',
+    category: 'Injection Anatomy',
+    angleBadge: '10°–15° Bevel Up',
+    linkedModelId: 'model-integumentary',
+    keySites: ['Inner forearm (Mantoux)', 'Upper chest / Scapula', 'Left upper deltoid (BCG)'],
+    nursingSteps: [
+      'Stretch skin taut and insert needle almost parallel to skin with bevel facing upward.',
+      'Inject 0.01–0.1 mL slowly to form a crisp visible wheal (bleb).',
+      'Circle site lightly and instruct patient not to scratch or apply pressure.',
+    ],
+    safetyNotes: 'Check Mantoux induration (not redness) at 48–72 hours.',
+    isPremium: false,
+  },
+  {
+    id: 'proc-iv',
+    title: 'Common IV Access Anatomy',
+    category: 'Vascular Access',
+    angleBadge: '15°–25° Angle',
+    linkedModelId: 'model-circulatory',
+    keySites: ['Cephalic vein', 'Basilic vein', 'Median cubital vein', 'Dorsal hand veins'],
+    nursingSteps: [
+      'Apply tourniquet 4–6 inches above intended distal site.',
+      'Scrub skin with 2% chlorhexidine/alcohol and let air dry fully.',
+      'Stabilize vein below insertion, enter bevel-up, watch flashback, advance catheter.',
+    ],
+    safetyNotes: 'Avoid arm with AV fistula, mastectomy, or active edema.',
+    isPremium: false,
+  },
+  {
+    id: 'proc-bp',
+    title: 'Blood Pressure Measurement Anatomy',
+    category: 'Vital Assessment',
+    angleBadge: 'Brachial Artery',
+    linkedModelId: 'model-circulatory',
+    keySites: ['Brachial artery (antecubital fossa)', 'Upper arm at heart level'],
+    nursingSteps: [
+      'Seat patient quietly for 5 minutes with back supported and arm at heart level.',
+      'Select cuff bladder width ≈ 40% of arm circumference.',
+      'Align artery marker over brachial pulse; inflate 20–30 mmHg above obliterated pulse.',
+    ],
+    safetyNotes: 'Deflate steadily at 2–3 mmHg/second to hear Korotkoff I and V accurately.',
+    isPremium: true,
+  },
+  {
+    id: 'proc-resp',
+    title: 'Respiratory Assessment Landmarks',
+    category: 'Clinical Exam',
+    angleBadge: 'Anterior & Posterior',
+    linkedModelId: 'model-respiratory',
+    keySites: ['Supraclavicular apex', '2nd ICS (Anterior)', 'Mid-axillary line', 'Posterior lung bases'],
+    nursingSteps: [
+      'Compare left and right breath sounds in a ladder pattern.',
+      'Ask patient to breathe deeply through an open mouth.',
+      'Document vesicular, bronchial, crackles, wheezes, or diminished sounds.',
+    ],
+    safetyNotes: 'Pair auscultation with SpO2, respiratory rate, and work-of-breathing inspection.',
+    isPremium: true,
+  },
+  {
+    id: 'proc-pos',
+    title: 'Anatomical Positioning Reference',
+    category: 'Bedside Nursing',
+    angleBadge: 'Standard Angles',
+    linkedModelId: 'model-skeleton',
+    keySites: ['Supine', 'Fowler / High-Fowler (45–90°)', 'Sims Lateral', 'Lithotomy / Trendelenburg'],
+    nursingSteps: [
+      'Use Semi-Fowler (30–45°) to optimize lung expansion and reduce aspiration risk.',
+      'Pad bony prominences (sacrum, heels, trochanters) to prevent pressure injuries.',
+      'Align head, neck, and spine neutrally when turning.',
+    ],
+    safetyNotes: 'Check catheter tubing and IV lines before raising or tilting bed frames.',
+    isPremium: true,
+  },
+];
+
+export interface DiagramCategoryItem {
+  id: string;
+  category:
+    | 'Anatomy Diagrams'
+    | 'Physiology Diagrams'
+    | 'Medical-Surgical Nursing'
+    | 'Obstetrics & Gynaecology'
+    | 'Child Health Nursing'
+    | 'Community Health Nursing'
+    | 'Microbiology Diagrams'
+    | 'Nutrition Diagrams';
+  title: string;
+  description: string;
+  imageUrl?: string;
+  linkedModelId?: string;
+  labels: Array<{ name: string; detail: string; x: number; y: number }>;
+  isPremium: boolean;
+}
+
+export const DIAGRAM_LIBRARY_ITEMS: DiagramCategoryItem[] = [
+  {
+    id: 'dl-anat-heart',
+    category: 'Anatomy Diagrams',
+    title: 'Human Heart Cross-Section',
+    description: 'Four chambers, valves, great vessels, and oxygenated/deoxygenated flow.',
+    imageUrl: '/src/assets/images/diagram_human_heart_1797686562629.jpg',
+    linkedModelId: 'model-heart',
+    isPremium: false,
+    labels: [
+      { name: 'Aorta', detail: 'Systemic elastic artery.', x: 49, y: 18 },
+      { name: 'Right Atrium', detail: 'Venous return & SA node.', x: 34, y: 47 },
+      { name: 'Mitral Valve', detail: 'Left AV bicuspid valve.', x: 59, y: 47 },
+      { name: 'Left Ventricle', detail: 'Thickest pumping wall.', x: 60, y: 66 },
+    ],
+  },
+  {
+    id: 'dl-phys-resp',
+    category: 'Physiology Diagrams',
+    title: 'Alveolar Gas Exchange & Bronchial Tree',
+    description: 'Oxygen and carbon dioxide diffusion across alveolar-capillary membrane.',
+    imageUrl: '/src/assets/images/diagram_respiratory_system_1797686562953.jpg',
+    linkedModelId: 'model-lungs',
+    isPremium: false,
+    labels: [
+      { name: 'Trachea', detail: 'C-ringed conducting airway.', x: 49, y: 25 },
+      { name: 'Bronchi', detail: 'Primary & secondary branches.', x: 35, y: 48 },
+      { name: 'Alveolar Unit', detail: 'Diffusion surface (~70 m²).', x: 77, y: 76 },
+    ],
+  },
+  {
+    id: 'dl-medsurg-renal',
+    category: 'Medical-Surgical Nursing',
+    title: 'Kidney & Nephron Filtration Monitoring',
+    description: 'Key anatomy for acute kidney injury, dialysis prep, and hourly output tracking.',
+    imageUrl: '/src/assets/images/diagram_nephron_kidney_1797686566026.jpg',
+    linkedModelId: 'model-kidney',
+    isPremium: true,
+    labels: [
+      { name: 'Renal Cortex', detail: 'Glomerular filtration zone.', x: 31, y: 28 },
+      { name: 'Medullary Pyramid', detail: 'Urine concentration loops.', x: 41, y: 42 },
+      { name: 'Renal Pelvis', detail: 'Drains into ureter.', x: 54, y: 63 },
+    ],
+  },
+  {
+    id: 'dl-obg-stages',
+    category: 'Obstetrics & Gynaecology',
+    title: 'Pelvic Anatomy & Labor Reference',
+    description: 'Uterine fundus, cervix, and pelvic inlet landmarks for intrapartum care.',
+    linkedModelId: 'model-reproductive',
+    isPremium: false,
+    labels: [
+      { name: 'Fundus', detail: 'Monitor height & firmness postpartum.', x: 50, y: 25 },
+      { name: 'Body / Myometrium', detail: 'Drives uterine contractions.', x: 50, y: 50 },
+      { name: 'Cervix', detail: 'Assessed for dilation & effacement.', x: 50, y: 75 },
+    ],
+  },
+  {
+    id: 'dl-ped-coldchain',
+    category: 'Child Health Nursing',
+    title: 'Pediatric Cold Chain & Immunization Sites',
+    description: 'Temperature range standards (+2°C to +8°C ILR) and infant IM site checklist.',
+    linkedModelId: 'model-muscular',
+    isPremium: false,
+    labels: [
+      { name: 'ILR (+2°C to +8°C)', detail: 'Routine vaccines at PHC/CHC.', x: 26, y: 36 },
+      { name: 'Deep Freezer (−15°C to −25°C)', detail: 'Ice packs & long-term OPV.', x: 70, y: 36 },
+      { name: 'Vastus Lateralis', detail: 'Infant anterolateral thigh IM.', x: 50, y: 72 },
+    ],
+  },
+  {
+    id: 'dl-chn-bmw',
+    category: 'Community Health Nursing',
+    title: 'Biomedical Waste Color Segregation',
+    description: 'Yellow, Red, White, and Blue hospital & PHC waste disposal standards.',
+    linkedModelId: 'model-integumentary',
+    isPremium: false,
+    labels: [
+      { name: 'Yellow Bin', detail: 'Soiled dressings & anatomical waste.', x: 22, y: 45 },
+      { name: 'Red Bin', detail: 'Contaminated recyclable plastics.', x: 41, y: 45 },
+      { name: 'White Box', detail: 'Needles & puncture sharps.', x: 60, y: 45 },
+      { name: 'Blue Box', detail: 'Glass vials & implants.', x: 79, y: 45 },
+    ],
+  },
+  {
+    id: 'dl-micro-chain',
+    category: 'Microbiology Diagrams',
+    title: 'Chain of Infection & Hand Hygiene',
+    description: 'Agent → Reservoir → Portal → Transmission → Host breaking points.',
+    linkedModelId: 'model-lymphatic',
+    isPremium: true,
+    labels: [
+      { name: 'Reservoir', detail: 'Human, water, or equipment source.', x: 24, y: 35 },
+      { name: 'Transmission', detail: 'Broken by WHO 5 moments.', x: 50, y: 50 },
+      { name: 'Susceptible Host', detail: 'Protected by immunization & PPE.', x: 76, y: 65 },
+    ],
+  },
+  {
+    id: 'dl-nutr-plate',
+    category: 'Nutrition Diagrams',
+    title: 'Hospital Balanced Diet & Nutrient Guide',
+    description: 'Macronutrient balance and therapeutic diet adjustments for bedside recovery.',
+    linkedModelId: 'model-digestive',
+    isPremium: false,
+    labels: [
+      { name: 'Complex Carbs', detail: '50–60% daily energy base.', x: 30, y: 42 },
+      { name: 'High-Bio Protein', detail: 'Wound healing & tissue repair.', x: 70, y: 42 },
+      { name: 'Vitamins & Minerals', detail: 'Immunity & micronutrient recovery.', x: 50, y: 74 },
+    ],
+  },
+];
+
+export interface AnatomyQuizQuestion {
+  id: string;
+  modelId: string;
+  targetPartId: string;
+  prompt: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+}
+
+export const ANATOMY_QUIZ_QUESTIONS: AnatomyQuizQuestion[] = [
+  {
+    id: 'aq-1',
+    modelId: 'model-heart',
+    targetPartId: 'heart-lv',
+    prompt: 'Rotate the 3D Heart to inspect the highlighted chamber. Which chamber has the thickest muscular wall (~12–15 mm)?',
+    options: ['Right Atrium', 'Right Ventricle', 'Left Atrium', 'Left Ventricle'],
+    correctIndex: 3,
+    explanation: 'The Left Ventricle generates high systemic arterial pressure (~120 mmHg) to perfuse the entire body.',
+  },
+  {
+    id: 'aq-2',
+    modelId: 'model-heart',
+    targetPartId: 'heart-pa',
+    prompt: 'Which highlighted vessel is the only major adult artery transporting deoxygenated blood?',
+    options: ['Aortic Arch', 'Pulmonary Artery', 'Superior Vena Cava', 'Coronary Sinus'],
+    correctIndex: 1,
+    explanation: 'The Pulmonary Artery carries venous blood from the right ventricle directly to the lungs.',
+  },
+  {
+    id: 'aq-3',
+    modelId: 'model-brain',
+    targetPartId: 'brain-frontal',
+    prompt: 'Which highlighted lobe of the brain houses the primary motor cortex and Broca speech area?',
+    options: ['Frontal Lobe', 'Parietal Lobe', 'Temporal Lobe', 'Occipital Lobe'],
+    correctIndex: 0,
+    explanation: 'The Frontal Lobe governs voluntary motor output, personality, judgment, and speech production.',
+  },
+  {
+    id: 'aq-4',
+    modelId: 'model-brain',
+    targetPartId: 'brain-cerebellum',
+    prompt: 'Damage to this highlighted posterior fossa structure classically leads to ataxia and intention tremor:',
+    options: ['Occipital Lobe', 'Cerebellum', 'Hippocampus', 'Parietal Lobe'],
+    correctIndex: 1,
+    explanation: 'The Cerebellum coordinates balance, posture, smooth voluntary movement, and gait.',
+  },
+  {
+    id: 'aq-5',
+    modelId: 'model-lungs',
+    targetPartId: 'lung-right',
+    prompt: 'Which lung contains three lobes and is more prone to foreign-body aspiration?',
+    options: ['Left Lung', 'Right Lung', 'Lingula Only', 'Tracheal Bifurcation'],
+    correctIndex: 1,
+    explanation: 'The Right Lung has 3 lobes and connects to a wider, shorter, more vertical main bronchus.',
+  },
+  {
+    id: 'aq-6',
+    modelId: 'model-kidney',
+    targetPartId: 'kid-cortex',
+    prompt: 'Which outer region of the kidney houses renal corpuscles and performs initial glomerular filtration?',
+    options: ['Renal Pelvis', 'Renal Cortex', 'Ureter', 'Adrenal Medulla'],
+    correctIndex: 1,
+    explanation: 'The Renal Cortex contains glomeruli and convoluted tubules filtering ~125 mL/min.',
+  },
+];

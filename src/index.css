@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Brand Palette: Premium Dim Blue + White */
+  --color-royal: #1A5699;
+  --color-royal-hover: #123E73;
+  --color-royal-deep: #0D2B52;
+  --color-royal-soft: #4F94DC;
+  --color-royal-light: #EAF3FF;
+  --color-navy-bg: #071426;
+  --color-navy-surface: #0D1F38;
+  --color-navy-elevated: #132B4C;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom subtle blue scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(26, 86, 153, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(26, 86, 153, 0.48);
+}
+
+/* Safe area bottom padding for mobile notch / home indicator */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Signature Premium Dim Blue cards & soft glowing elevation */
+.blue-hero-surface {
+  background: linear-gradient(135deg, #0D2B52 0%, #164B8A 62%, #1E6BB8 100%);
+  box-shadow: 0 16px 36px -12px rgba(13, 43, 82, 0.42), 0 0 24px -8px rgba(79, 148, 220, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.blue-card-glow {
+  box-shadow: 0 0 0 1px rgba(79, 148, 220, 0.42), 0 14px 32px -10px rgba(21, 101, 192, 0.34);
+}
+
+.blue-active-glow {
+  box-shadow: 0 6px 22px -4px rgba(21, 101, 192, 0.46), 0 0 0 1px rgba(79, 148, 220, 0.22);
+}
+
+.blue-soft-hover {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.blue-soft-hover:hover {
+  border-color: rgba(26, 86, 153, 0.48);
+  box-shadow: 0 12px 28px -12px rgba(21, 101, 192, 0.28), 0 0 0 1px rgba(79, 148, 220, 0.16);
+  transform: translateY(-1px);
+}
+.blue-soft-hover:active {
+  transform: scale(0.985);
+}
+
+/* Smooth compositor-only entrance transitions */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-scale-in,
+  .blue-soft-hover {
+    animation: none;
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* 3D Flashcard flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Hide scrollbars on horizontal chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Headline orphan prevention */
+.text-balance {
+  text-wrap: balance;
+}

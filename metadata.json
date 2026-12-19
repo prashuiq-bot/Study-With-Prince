@@ -1,0 +1,6 @@
+{
+  "name": "Study With Prince",
+  "description": "Your Complete B.Sc. Nursing Study Partner — Learn Smart. Prepare Better. Succeed Together.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
